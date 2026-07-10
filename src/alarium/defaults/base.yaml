@@ -1,0 +1,21 @@
+app_name: ALARIUM
+environment: development
+log_level: INFO
+execution:
+  mode: paper
+  live_enabled: false
+  require_manual_approval: true
+  allowed_jurisdictions: []
+  allowed_venues: []
+risk:
+  reference_bankroll: "10000.00"
+  kelly_multiplier: "0.10"
+  max_position_fraction: "0.0025"
+  max_event_exposure_fraction: "0.0100"
+  daily_loss_limit_fraction: "0.0200"
+  min_conservative_edge: "0.0100"
+  min_stake: "1.00"
+  max_quote_age_seconds: 30
+  max_forecast_age_seconds: 300
+  max_uncertainty_score: "0.20"
+  min_source_quality: "0.80"

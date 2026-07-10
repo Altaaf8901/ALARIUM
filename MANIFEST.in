@@ -1,0 +1,14 @@
+include README.md START_HERE.md LICENSE CHANGELOG.md CONTRIBUTING.md SECURITY.md
+include pyproject.toml Makefile Dockerfile compose.yaml .env.example .python-version
+recursive-include configs *.yaml
+recursive-include docs *.md
+recursive-include infra *.sql
+recursive-include scripts *.py *.sh
+recursive-include tests *.py
+recursive-include src/alarium/defaults *.yaml
+recursive-include data/fixtures *.json
+include data/README.md artifacts/README.md models/README.md
+prune data/raw
+prune data/interim
+prune data/processed
+prune data/external

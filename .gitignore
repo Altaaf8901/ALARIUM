@@ -1,0 +1,45 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+
+# Environments and secrets
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Editors / OS
+.DS_Store
+.idea/
+.vscode/
+
+# Local databases and runtime state
+*.db
+*.sqlite*
+logs/
+run/
+
+# Data and generated artifacts
+/data/raw/*
+/data/interim/*
+/data/processed/*
+/data/external/*
+!/data/**/.gitkeep
+!/data/README.md
+/artifacts/*
+!/artifacts/README.md
+/models/*
+!/models/README.md
+
+# Coverage / profiling
+.coverage.*
+*.prof

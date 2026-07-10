@@ -1,0 +1,6 @@
+environment: development
+log_level: DEBUG
+execution:
+  mode: paper
+  live_enabled: false
+  require_manual_approval: true

@@ -1,0 +1,14 @@
+{
+  "event_id": "evt_demo_001",
+  "contract_id": "ctr_demo_001",
+  "domain": "sports",
+  "market_type": "binary",
+  "outcome_ids": [
+    "home",
+    "away"
+  ],
+  "jurisdiction": "research-only",
+  "settlement_rules_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+  "source_quality": "0.99",
+  "note": "Synthetic fixture only; the CLI demo creates fresh timestamps dynamically."
+}

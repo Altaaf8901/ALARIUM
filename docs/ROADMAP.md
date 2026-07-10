@@ -1,0 +1,46 @@
+# Roadmap
+
+## V0 — Forecast ledger and paper foundation
+
+- [x] Canonical market, forecast, decision, and execution records.
+- [x] Conservative expected-value strategy.
+- [x] Fractional-Kelly and hard risk limits.
+- [x] Paper execution and settlement primitives.
+- [x] Test, CI, documentation, and database foundation.
+- [ ] Persist the Python repositories to PostgreSQL.
+- [ ] Produce calibration and coverage reports.
+
+## V1 — One market family
+
+- [ ] Select one lawful, liquid, pre-event binary market family.
+- [ ] Implement two independent price sources.
+- [ ] Build canonical event matching and rules reconciliation.
+- [ ] Establish the de-vigged market baseline.
+- [ ] Train a residual model with walk-forward validation.
+- [ ] Complete at least one uninterrupted paper season or equivalent sample.
+
+## V2 — Price shopping and arbitrage
+
+- [ ] Best-price router.
+- [ ] Contract-equivalence graph.
+- [ ] Fee, limit, currency, and tax normalization where applicable.
+- [ ] Partial-fill and asymmetric-void simulation.
+- [ ] Atomic multi-leg execution design review.
+
+## V3 — Restricted deployment
+
+- [ ] External legal and venue-policy review.
+- [ ] Separate execution service and credential store.
+- [ ] Manual approval for every proposal.
+- [ ] Small isolated bankroll and independent kill switch.
+- [ ] Daily settlement and reconciliation runbook.
+
+## V4 — Additional domains
+
+Each domain receives its own data lineage, model, calibrator, thresholds, risk allocation, and
+locked validation report. No domain inherits a live status from another domain.
+
+## V5 — Portfolio meta-controller
+
+Allocate capital across validated strategies using expected edge, calibration quality,
+uncertainty, liquidity, capacity, and correlation. Zero allocation must remain a normal output.

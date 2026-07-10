@@ -1,0 +1,8 @@
+environment: research
+log_level: INFO
+execution:
+  mode: research
+  live_enabled: false
+  require_manual_approval: true
+risk:
+  reference_bankroll: "10000.00"
