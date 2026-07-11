@@ -14,6 +14,7 @@ from alarium.core.models import (
     Settlement,
 )
 from alarium.data.errors import LedgerConflictError
+from alarium.data.reporting import CalibrationReadRow, CalibrationReportFilters
 
 
 @dataclass
@@ -72,6 +73,60 @@ class InMemoryLedger:
 
     def get_decision(self, decision_id: str) -> Decision | None:
         return self.decisions.get(decision_id)
+
+    def read_calibration_rows(
+        self,
+        filters: CalibrationReportFilters | None = None,
+    ) -> tuple[CalibrationReadRow, ...]:
+        effective_filters = filters or CalibrationReportFilters()
+        resolutions_by_forecast = {
+            resolution.forecast_id: resolution for resolution in self.resolutions.values()
+        }
+        rows: list[CalibrationReadRow] = []
+
+        for decision in self.decisions.values():
+            forecast = self.forecasts.get(decision.forecast_id)
+            snapshot = self.snapshots.get(decision.snapshot_id)
+            if forecast is None or snapshot is None:
+                continue
+            if (
+                effective_filters.created_at_from is not None
+                and decision.created_at < effective_filters.created_at_from
+            ):
+                continue
+            if (
+                effective_filters.created_at_before is not None
+                and decision.created_at >= effective_filters.created_at_before
+            ):
+                continue
+            if (
+                effective_filters.model_version is not None
+                and forecast.model_version != effective_filters.model_version
+            ):
+                continue
+            if effective_filters.domain is not None and snapshot.domain != effective_filters.domain:
+                continue
+            if (
+                effective_filters.market_type is not None
+                and snapshot.market_type != effective_filters.market_type
+            ):
+                continue
+            if effective_filters.action is not None and decision.action != effective_filters.action:
+                continue
+
+            rows.append(
+                CalibrationReadRow(
+                    decision=decision,
+                    forecast=forecast,
+                    resolution=resolutions_by_forecast.get(forecast.forecast_id),
+                    domain=snapshot.domain,
+                    market_type=snapshot.market_type,
+                )
+            )
+
+        return tuple(
+            sorted(rows, key=lambda row: (row.decision.created_at, row.decision.decision_id))
+        )
 
     def append_order(self, order: OrderRequest) -> None:
         self._append_unique(
