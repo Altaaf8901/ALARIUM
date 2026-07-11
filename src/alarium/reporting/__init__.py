@@ -1,3 +1,4 @@
+from alarium.reporting.calculator import calculate_calibration_report
 from alarium.reporting.calibration import (
     AccuracyCoveragePoint,
     CalibrationBucket,
@@ -10,4 +11,5 @@ __all__ = [
     "CalibrationBucket",
     "CalibrationReport",
     "RejectionReasonFrequency",
+    "calculate_calibration_report",
 ]
