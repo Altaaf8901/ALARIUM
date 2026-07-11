@@ -1,8 +1,11 @@
 import json
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import cast
 
 import pytest
+from click import unstyle
+from click.testing import Result
 from typer.testing import CliRunner
 
 from alarium.cli import app
@@ -12,6 +15,10 @@ from alarium.data.reporting import CalibrationReportFilters
 from alarium.reporting import cli as reporting_cli
 
 runner = CliRunner()
+
+
+def plain_output(result: Result) -> str:
+    return unstyle(result.output)
 
 
 def test_version_command() -> None:
@@ -86,7 +93,8 @@ def test_root_help_includes_report_and_report_without_command_shows_help() -> No
 
 
 def test_calibration_help_lists_every_option() -> None:
-    result = runner.invoke(app, ["report", "calibration", "--help"])
+    result = cast(Result, runner.invoke(app, ["report", "calibration", "--help"]))
+    output = plain_output(result)
 
     assert result.exit_code == 0
     for option in (
@@ -99,7 +107,7 @@ def test_calibration_help_lists_every_option() -> None:
         "--action",
         "--config",
     ):
-        assert option in result.stdout
+        assert option in output
 
 
 def test_missing_database_url_exits_before_creating_reader(
@@ -219,11 +227,12 @@ def test_invalid_datetimes_are_clear_parameter_errors(
     reader = FakeReader()
     install_fake_reader(monkeypatch, reader)
 
-    result = runner.invoke(app, ["report", "calibration", option, value])
+    result = cast(Result, runner.invoke(app, ["report", "calibration", option, value]))
+    output = plain_output(result)
 
     assert result.exit_code != 0
-    assert option in result.output
-    assert message in result.output
+    assert option in output
+    assert message in output
     assert reader.calls == []
 
 
