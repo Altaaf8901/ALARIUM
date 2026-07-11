@@ -8,12 +8,12 @@ from alarium.core.models import (
     Decision,
     ExecutionReceipt,
     Forecast,
+    ForecastResolution,
     MarketSnapshot,
     OrderRequest,
     Settlement,
 )
 from alarium.data.errors import LedgerConflictError
-from alarium.data.interfaces import Ledger
 
 
 @dataclass
@@ -22,6 +22,7 @@ class InMemoryLedger:
 
     snapshots: dict[str, MarketSnapshot] = field(default_factory=dict)
     forecasts: dict[str, Forecast] = field(default_factory=dict)
+    resolutions: dict[str, ForecastResolution] = field(default_factory=dict)
     decisions: dict[str, Decision] = field(default_factory=dict)
     orders: dict[str, OrderRequest] = field(default_factory=dict)
     receipts: dict[str, ExecutionReceipt] = field(default_factory=dict)
@@ -48,6 +49,18 @@ class InMemoryLedger:
 
     def get_forecast(self, forecast_id: str) -> Forecast | None:
         return self.forecasts.get(forecast_id)
+
+    def append_resolution(self, resolution: ForecastResolution) -> None:
+        if resolution.resolution_id in self.resolutions:
+            raise LedgerConflictError(f"duplicate resolution_id: {resolution.resolution_id}")
+        if any(
+            existing.forecast_id == resolution.forecast_id for existing in self.resolutions.values()
+        ):
+            raise LedgerConflictError(f"forecast_id already resolved: {resolution.forecast_id}")
+        self.resolutions[resolution.resolution_id] = resolution
+
+    def get_resolution(self, resolution_id: str) -> ForecastResolution | None:
+        return self.resolutions.get(resolution_id)
 
     def append_decision(self, decision: Decision) -> None:
         self._append_unique(
@@ -97,11 +110,11 @@ class InMemoryLedger:
             None,
         )
 
-    def atomic(self) -> AbstractContextManager[Ledger]:
+    def atomic(self) -> AbstractContextManager[InMemoryLedger]:
         return self._atomic()
 
     @contextmanager
-    def _atomic(self) -> Iterator[Ledger]:
+    def _atomic(self) -> Iterator[InMemoryLedger]:
         staged = self._clone()
         yield staged
         self._replace_with(staged)
@@ -110,6 +123,7 @@ class InMemoryLedger:
         return InMemoryLedger(
             snapshots=self.snapshots.copy(),
             forecasts=self.forecasts.copy(),
+            resolutions=self.resolutions.copy(),
             decisions=self.decisions.copy(),
             orders=self.orders.copy(),
             receipts=self.receipts.copy(),
@@ -121,6 +135,8 @@ class InMemoryLedger:
         self.snapshots.update(staged.snapshots)
         self.forecasts.clear()
         self.forecasts.update(staged.forecasts)
+        self.resolutions.clear()
+        self.resolutions.update(staged.resolutions)
         self.decisions.clear()
         self.decisions.update(staged.decisions)
         self.orders.clear()

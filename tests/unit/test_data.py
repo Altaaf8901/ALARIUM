@@ -2,12 +2,14 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 import pytest
+from pydantic import ValidationError
 
 from alarium.core.enums import DecisionAction, ExecutionStatus, SettlementResult
 from alarium.core.models import (
     Decision,
     ExecutionReceipt,
     Forecast,
+    ForecastResolution,
     MarketSnapshot,
     OrderRequest,
     Settlement,
@@ -82,6 +84,129 @@ def test_point_in_time_validation_detects_future_records(
     violations = validate_point_in_time(market, now - timedelta(seconds=10))
     assert any("snapshot captured" in violation for violation in violations)
     assert any("quote" in violation for violation in violations)
+
+
+@pytest.mark.parametrize("observed_outcome", [0, 1])
+def test_forecast_resolution_accepts_binary_integer_outcomes(
+    observed_outcome: int,
+    now: datetime,
+) -> None:
+    resolution = ForecastResolution(
+        resolution_id=f"resolution_{observed_outcome}",
+        forecast_id="forecast_1",
+        observed_outcome=observed_outcome,
+        resolved_at=now,
+    )
+
+    assert resolution.observed_outcome == observed_outcome
+
+
+@pytest.mark.parametrize("observed_outcome", [-1, 2, 0.5, True, False])
+def test_forecast_resolution_rejects_non_binary_strict_integer_outcomes(
+    observed_outcome: object,
+    now: datetime,
+) -> None:
+    with pytest.raises(ValidationError):
+        ForecastResolution(
+            resolution_id="resolution_invalid",
+            forecast_id="forecast_1",
+            observed_outcome=observed_outcome,
+            resolved_at=now,
+        )
+
+
+def test_forecast_resolution_rejects_timezone_naive_resolved_at() -> None:
+    with pytest.raises(ValidationError, match="resolved_at must be timezone-aware"):
+        ForecastResolution(
+            resolution_id="resolution_naive",
+            forecast_id="forecast_1",
+            observed_outcome=1,
+            resolved_at=datetime(2025, 1, 1),
+        )
+
+
+def test_in_memory_ledger_appends_and_reads_resolution(now: datetime) -> None:
+    ledger = InMemoryLedger()
+    resolution = ForecastResolution(
+        resolution_id="resolution_1",
+        forecast_id="forecast_1",
+        observed_outcome=1,
+        resolved_at=now,
+    )
+
+    ledger.append_resolution(resolution)
+
+    assert ledger.get_resolution(resolution.resolution_id) == resolution
+    assert ledger.get_resolution("missing_resolution") is None
+
+
+def test_in_memory_ledger_rejects_duplicate_resolution_id(now: datetime) -> None:
+    ledger = InMemoryLedger()
+    resolution = ForecastResolution(
+        resolution_id="resolution_1",
+        forecast_id="forecast_1",
+        observed_outcome=1,
+        resolved_at=now,
+    )
+    ledger.append_resolution(resolution)
+
+    with pytest.raises(LedgerConflictError, match="duplicate resolution_id: resolution_1"):
+        ledger.append_resolution(resolution)
+
+
+def test_in_memory_ledger_rejects_second_resolution_for_forecast(now: datetime) -> None:
+    ledger = InMemoryLedger()
+    ledger.append_resolution(
+        ForecastResolution(
+            resolution_id="resolution_1",
+            forecast_id="forecast_1",
+            observed_outcome=1,
+            resolved_at=now,
+        )
+    )
+
+    with pytest.raises(
+        LedgerConflictError,
+        match="forecast_id already resolved: forecast_1",
+    ):
+        ledger.append_resolution(
+            ForecastResolution(
+                resolution_id="resolution_2",
+                forecast_id="forecast_1",
+                observed_outcome=0,
+                resolved_at=now,
+            )
+        )
+
+
+def test_in_memory_ledger_atomic_resolution_commit_and_rollback(now: datetime) -> None:
+    ledger = InMemoryLedger()
+    resolution_store = ledger.resolutions
+    committed = ForecastResolution(
+        resolution_id="resolution_committed",
+        forecast_id="forecast_committed",
+        observed_outcome=1,
+        resolved_at=now,
+    )
+
+    with ledger.atomic() as batch:
+        batch.append_resolution(committed)
+        assert ledger.get_resolution(committed.resolution_id) is None
+
+    assert ledger.resolutions is resolution_store
+    assert ledger.get_resolution(committed.resolution_id) == committed
+
+    rolled_back = ForecastResolution(
+        resolution_id="resolution_rolled_back",
+        forecast_id="forecast_rolled_back",
+        observed_outcome=0,
+        resolved_at=now,
+    )
+    with pytest.raises(RuntimeError, match="abort"), ledger.atomic() as batch:
+        batch.append_resolution(rolled_back)
+        raise RuntimeError("abort")
+
+    assert ledger.get_resolution(rolled_back.resolution_id) is None
 
 
 def test_in_memory_ledger_appends_and_reads_every_record_type(

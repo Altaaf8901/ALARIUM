@@ -4,7 +4,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from typing import Annotated, Any
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictInt, field_validator, model_validator
 
 from alarium.core.enums import (
     DecisionAction,
@@ -134,6 +134,18 @@ class Forecast(DomainModel):
             raise ValueError("probability bounds must contain probability_mean")
         if self.trained_through > self.as_of:
             raise ValueError("trained_through cannot be after as_of")
+        return self
+
+
+class ForecastResolution(DomainModel):
+    resolution_id: str = Field(default_factory=lambda: new_id("resolution"), min_length=1)
+    forecast_id: str = Field(min_length=1)
+    observed_outcome: StrictInt = Field(ge=0, le=1)
+    resolved_at: datetime = Field(default_factory=utc_now)
+
+    @model_validator(mode="after")
+    def validate_resolution(self) -> ForecastResolution:
+        _require_aware(self.resolved_at, "resolved_at")
         return self
 
 
