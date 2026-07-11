@@ -56,6 +56,9 @@ alarium = ["py.typed", "defaults/*.yaml"]
 addopts = "-q --strict-markers --disable-warnings --cov=alarium --cov-report=term-missing --cov-fail-under=80"
 testpaths = ["tests"]
 pythonpath = ["src"]
+markers = [
+  "postgres: requires a real PostgreSQL database configured through ALARIUM_TEST_DATABASE_URL",
+]
 
 [tool.coverage.run]
 branch = true
