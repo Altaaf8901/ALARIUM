@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import AbstractContextManager, contextmanager
 from types import TracebackType
 from typing import Self
@@ -33,10 +33,12 @@ from sqlalchemy.exc import (
     TimeoutError as SQLAlchemyTimeoutError,
 )
 
+from alarium.core.enums import Domain, MarketType
 from alarium.core.models import (
     Decision,
     ExecutionReceipt,
     Forecast,
+    ForecastResolution,
     MarketSnapshot,
     OrderRequest,
     Settlement,
@@ -57,13 +59,16 @@ from alarium.data.postgres_mapping import (
     order_to_row,
     receipt_from_row,
     receipt_to_row,
+    resolution_from_row,
+    resolution_to_row,
     settlement_from_row,
     settlement_to_row,
     snapshot_from_rows,
     snapshot_to_rows,
 )
+from alarium.data.reporting import CalibrationReadRow, CalibrationReportFilters
 
-EXPECTED_SCHEMA_VERSION = 1
+EXPECTED_SCHEMA_VERSION = 2
 
 metadata = MetaData()
 
@@ -126,6 +131,16 @@ forecasts = Table(
     Column("market_probability", Numeric, nullable=False),
     Column("uncertainty_score", Numeric, nullable=False),
     Column("explanation_codes", JSONB, nullable=False),
+    Column("inserted_at", DateTime(timezone=True), nullable=False),
+)
+
+forecast_resolutions = Table(
+    "forecast_resolutions",
+    metadata,
+    Column("resolution_id", Text, primary_key=True),
+    Column("forecast_id", Text, nullable=False, unique=True),
+    Column("observed_outcome", Integer, nullable=False),
+    Column("resolved_at", DateTime(timezone=True), nullable=False),
     Column("inserted_at", DateTime(timezone=True), nullable=False),
 )
 
@@ -198,6 +213,7 @@ _LEDGER_TABLES = (
     market_snapshots,
     price_quotes,
     forecasts,
+    forecast_resolutions,
     decisions,
     orders,
     execution_receipts,
@@ -209,6 +225,8 @@ _CONSTRAINT_IDENTIFIERS = {
     "price_quotes_pkey": "quote_id",
     "price_quotes_snapshot_id_quote_position_key": "quote_position",
     "forecasts_pkey": "forecast_id",
+    "forecast_resolutions_pkey": "resolution_id",
+    "forecast_resolutions_forecast_id_key": "forecast_id",
     "decisions_pkey": "decision_id",
     "orders_pkey": "order_id",
     "execution_receipts_pkey": "receipt_id",
@@ -374,6 +392,38 @@ class PostgresLedger:
 
         return self._read(operation)
 
+    def append_resolution(self, resolution: ForecastResolution) -> None:
+        def operation(connection: Connection) -> None:
+            connection.execute(
+                insert(forecast_resolutions),
+                resolution_to_row(resolution),
+            )
+
+        self._write(
+            operation,
+            identifier_name="resolution_id",
+            identifier=resolution.resolution_id,
+            constraint_identifiers={
+                "forecast_resolutions_pkey": resolution.resolution_id,
+                "forecast_resolutions_forecast_id_key": resolution.forecast_id,
+            },
+        )
+
+    def get_resolution(self, resolution_id: str) -> ForecastResolution | None:
+        def operation(connection: Connection) -> ForecastResolution | None:
+            row = (
+                connection.execute(
+                    select(forecast_resolutions).where(
+                        forecast_resolutions.c.resolution_id == resolution_id
+                    )
+                )
+                .mappings()
+                .one_or_none()
+            )
+            return None if row is None else resolution_from_row(row)
+
+        return self._read(operation)
+
     def append_decision(self, decision: Decision) -> None:
         def operation(connection: Connection) -> None:
             connection.execute(insert(decisions), decision_to_row(decision))
@@ -392,6 +442,84 @@ class PostgresLedger:
                 .one_or_none()
             )
             return None if row is None else decision_from_row(row)
+
+        return self._read(operation)
+
+    def read_calibration_rows(
+        self,
+        filters: CalibrationReportFilters | None = None,
+    ) -> tuple[CalibrationReadRow, ...]:
+        effective_filters = filters or CalibrationReportFilters()
+        statement = select(
+            *(column.label(f"decision__{column.name}") for column in decisions.c),
+            *(column.label(f"forecast__{column.name}") for column in forecasts.c),
+            *(column.label(f"resolution__{column.name}") for column in forecast_resolutions.c),
+            market_snapshots.c.domain.label("snapshot__domain"),
+            market_snapshots.c.market_type.label("snapshot__market_type"),
+        ).select_from(
+            decisions.join(
+                forecasts,
+                decisions.c.forecast_id == forecasts.c.forecast_id,
+            )
+            .join(
+                market_snapshots,
+                decisions.c.snapshot_id == market_snapshots.c.snapshot_id,
+            )
+            .outerjoin(
+                forecast_resolutions,
+                forecasts.c.forecast_id == forecast_resolutions.c.forecast_id,
+            )
+        )
+
+        if effective_filters.created_at_from is not None:
+            statement = statement.where(decisions.c.created_at >= effective_filters.created_at_from)
+        if effective_filters.created_at_before is not None:
+            statement = statement.where(
+                decisions.c.created_at < effective_filters.created_at_before
+            )
+        if effective_filters.model_version is not None:
+            statement = statement.where(
+                forecasts.c.model_version == effective_filters.model_version
+            )
+        if effective_filters.domain is not None:
+            statement = statement.where(market_snapshots.c.domain == effective_filters.domain.value)
+        if effective_filters.market_type is not None:
+            statement = statement.where(
+                market_snapshots.c.market_type == effective_filters.market_type.value
+            )
+        if effective_filters.action is not None:
+            statement = statement.where(decisions.c.action == effective_filters.action.value)
+
+        statement = statement.order_by(decisions.c.created_at.asc(), decisions.c.decision_id.asc())
+
+        def operation(connection: Connection) -> tuple[CalibrationReadRow, ...]:
+            rows = connection.execute(statement).mappings().all()
+            reconstructed: list[CalibrationReadRow] = []
+            for row in rows:
+                decision_row = {
+                    column.name: row[f"decision__{column.name}"] for column in decisions.c
+                }
+                forecast_row = {
+                    column.name: row[f"forecast__{column.name}"] for column in forecasts.c
+                }
+                resolution_row = {
+                    column.name: row[f"resolution__{column.name}"]
+                    for column in forecast_resolutions.c
+                }
+                reconstructed.append(
+                    CalibrationReadRow(
+                        decision=decision_from_row(decision_row),
+                        forecast=forecast_from_row(forecast_row),
+                        resolution=(
+                            None
+                            if resolution_row["resolution_id"] is None
+                            else resolution_from_row(resolution_row)
+                        ),
+                        domain=Domain(row["snapshot__domain"]),
+                        market_type=MarketType(row["snapshot__market_type"]),
+                    )
+                )
+            return tuple(reconstructed)
 
         return self._read(operation)
 
@@ -526,6 +654,7 @@ class PostgresLedger:
         *,
         identifier_name: str,
         identifier: str,
+        constraint_identifiers: Mapping[str, str] | None = None,
     ) -> None:
         self._ensure_active()
 
@@ -537,6 +666,7 @@ class PostgresLedger:
                     exc,
                     identifier_name=identifier_name,
                     identifier=identifier,
+                    constraint_identifiers=constraint_identifiers,
                 ) from exc
             return
 
@@ -548,6 +678,7 @@ class PostgresLedger:
                 exc,
                 identifier_name=identifier_name,
                 identifier=identifier,
+                constraint_identifiers=constraint_identifiers,
             ) from exc
 
     def _ensure_active(self) -> None:
@@ -560,6 +691,7 @@ class PostgresLedger:
         *,
         identifier_name: str | None = None,
         identifier: str | None = None,
+        constraint_identifiers: Mapping[str, str] | None = None,
     ) -> LedgerError:
         sqlstate = _sqlstate(exc)
 
@@ -569,7 +701,13 @@ class PostgresLedger:
                 constraint_name or "",
                 identifier_name or "identifier",
             )
-            resolved_identifier = identifier or "unknown"
+            resolved_identifier = (
+                constraint_identifiers.get(constraint_name, identifier or "unknown")
+                if constraint_identifiers is not None and constraint_name is not None
+                else identifier or "unknown"
+            )
+            if constraint_name == "forecast_resolutions_forecast_id_key":
+                return LedgerConflictError(f"forecast_id already resolved: {resolved_identifier}")
             return LedgerConflictError(f"duplicate {resolved_name}: {resolved_identifier}")
 
         if (

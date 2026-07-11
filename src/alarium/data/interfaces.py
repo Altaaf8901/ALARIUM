@@ -7,6 +7,7 @@ from alarium.core.models import (
     Decision,
     ExecutionReceipt,
     Forecast,
+    ForecastResolution,
     MarketSnapshot,
     OrderRequest,
     Settlement,
@@ -28,6 +29,13 @@ class Ledger(Protocol):
     def append_forecast(self, forecast: Forecast) -> None: ...
 
     def get_forecast(self, forecast_id: str) -> Forecast | None: ...
+
+    def append_resolution(self, resolution: ForecastResolution) -> None: ...
+
+    def get_resolution(
+        self,
+        resolution_id: str,
+    ) -> ForecastResolution | None: ...
 
     def append_decision(self, decision: Decision) -> None: ...
 

@@ -16,6 +16,7 @@ from alarium.core.models import (
     Decision,
     ExecutionReceipt,
     Forecast,
+    ForecastResolution,
     MarketSnapshot,
     OrderRequest,
     PriceQuote,
@@ -131,6 +132,24 @@ def forecast_from_row(row: Row) -> Forecast:
         market_probability=row["market_probability"],
         uncertainty_score=row["uncertainty_score"],
         explanation_codes=_string_tuple(row, "explanation_codes"),
+    )
+
+
+def resolution_to_row(resolution: ForecastResolution) -> dict[str, Any]:
+    return {
+        "resolution_id": resolution.resolution_id,
+        "forecast_id": resolution.forecast_id,
+        "observed_outcome": resolution.observed_outcome,
+        "resolved_at": resolution.resolved_at,
+    }
+
+
+def resolution_from_row(row: Row) -> ForecastResolution:
+    return ForecastResolution(
+        resolution_id=row["resolution_id"],
+        forecast_id=row["forecast_id"],
+        observed_outcome=row["observed_outcome"],
+        resolved_at=row["resolved_at"],
     )
 
 
