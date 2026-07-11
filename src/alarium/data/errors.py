@@ -11,3 +11,7 @@ class LedgerConflictError(LedgerError, ValueError):
 
 class LedgerUnavailableError(LedgerError):
     """Raised when a configured ledger backend cannot be reached."""
+
+
+class LedgerSchemaError(LedgerError):
+    """Raised when the configured ledger schema is missing or incompatible."""
