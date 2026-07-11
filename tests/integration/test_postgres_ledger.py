@@ -27,6 +27,7 @@ from alarium.core.models import (
     Decision,
     ExecutionReceipt,
     Forecast,
+    ForecastResolution,
     MarketSnapshot,
     OrderRequest,
     PortfolioState,
@@ -43,7 +44,7 @@ from alarium.data.postgres import PostgresLedger
 
 pytestmark = pytest.mark.postgres
 
-SCHEMA_PATH = Path(__file__).resolve().parents[2] / "infra" / "postgres" / "init" / "001_schema.sql"
+MIGRATIONS_PATH = Path(__file__).resolve().parents[2] / "infra" / "postgres" / "init"
 
 type LedgerBundle = tuple[
     MarketSnapshot,
@@ -67,7 +68,6 @@ def postgres_database_url() -> str:
 def initialized_postgres(
     postgres_database_url: str,
 ) -> Iterator[None]:
-    schema = SCHEMA_PATH.read_text(encoding="utf-8")
     psycopg_database_url = _render_url(make_url(postgres_database_url).set(drivername="postgresql"))
 
     with (
@@ -78,7 +78,8 @@ def initialized_postgres(
         ) as connection,
         connection.cursor() as cursor,
     ):
-        cursor.execute(schema)
+        for migration_path in sorted(MIGRATIONS_PATH.glob("*.sql")):
+            cursor.execute(migration_path.read_text(encoding="utf-8"))
 
     ledger = PostgresLedger(postgres_database_url)
     try:
@@ -311,6 +312,68 @@ def test_postgres_round_trips_every_record_type_and_audits(
     assert int(audit_count) == 8
 
 
+def test_postgres_round_trips_and_audits_forecast_resolution(
+    postgres_database_url: str,
+) -> None:
+    forecast = _build_bundle(_unique_prefix("resolution_roundtrip"))[1]
+    resolution = ForecastResolution(
+        resolution_id=f"resolution_{forecast.forecast_id}",
+        forecast_id=forecast.forecast_id,
+        observed_outcome=1,
+        resolved_at=forecast.as_of + timedelta(hours=3),
+    )
+
+    with PostgresLedger(postgres_database_url) as ledger:
+        ledger.append_forecast(forecast)
+        ledger.append_resolution(resolution)
+        assert ledger.get_resolution(resolution.resolution_id) == resolution
+        assert ledger.get_resolution("missing_resolution") is None
+
+    engine = create_engine(postgres_database_url)
+    try:
+        with engine.connect() as connection:
+            audit_count = connection.execute(
+                text(
+                    "SELECT COUNT(*) FROM audit_events "
+                    "WHERE entity_type = 'forecast_resolutions' AND entity_id = :entity_id"
+                ),
+                {"entity_id": resolution.resolution_id},
+            ).scalar_one()
+    finally:
+        engine.dispose()
+
+    assert int(audit_count) == 1
+
+
+def test_postgres_rejects_duplicate_resolution_and_resolved_forecast(
+    postgres_database_url: str,
+) -> None:
+    forecast = _build_bundle(_unique_prefix("resolution_duplicates"))[1]
+    resolution = ForecastResolution(
+        resolution_id=f"resolution_{forecast.forecast_id}",
+        forecast_id=forecast.forecast_id,
+        observed_outcome=0,
+        resolved_at=forecast.as_of + timedelta(hours=1),
+    )
+
+    with PostgresLedger(postgres_database_url) as ledger:
+        ledger.append_forecast(forecast)
+        ledger.append_resolution(resolution)
+
+        with pytest.raises(
+            LedgerConflictError,
+            match=rf"duplicate resolution_id: {resolution.resolution_id}",
+        ):
+            ledger.append_resolution(resolution)
+
+        second = resolution.model_copy(update={"resolution_id": f"{resolution.resolution_id}_2"})
+        with pytest.raises(
+            LedgerConflictError,
+            match=rf"forecast_id already resolved: {forecast.forecast_id}",
+        ):
+            ledger.append_resolution(second)
+
+
 def test_postgres_rejects_every_duplicate_identifier(
     postgres_database_url: str,
 ) -> None:
@@ -368,11 +431,24 @@ def test_postgres_atomic_commit_and_rollback(
 ) -> None:
     committed = _build_bundle(_unique_prefix("atomic_commit"))
     rolled_back = _build_bundle(_unique_prefix("atomic_rollback"))
+    committed_resolution = ForecastResolution(
+        resolution_id=f"resolution_{committed[1].forecast_id}",
+        forecast_id=committed[1].forecast_id,
+        observed_outcome=1,
+        resolved_at=committed[1].as_of + timedelta(hours=1),
+    )
+    rolled_back_resolution = ForecastResolution(
+        resolution_id=f"resolution_{rolled_back[1].forecast_id}",
+        forecast_id=rolled_back[1].forecast_id,
+        observed_outcome=0,
+        resolved_at=rolled_back[1].as_of + timedelta(hours=1),
+    )
 
     with PostgresLedger(postgres_database_url) as ledger:
         with ledger.atomic() as batch:
             batch.append_snapshot(committed[0])
             batch.append_forecast(committed[1])
+            batch.append_resolution(committed_resolution)
             batch.append_decision(committed[2])
             batch.append_order(committed[3])
             batch.append_receipt(committed[4])
@@ -383,6 +459,7 @@ def test_postgres_atomic_commit_and_rollback(
 
         assert ledger.get_snapshot(committed[0].snapshot_id) == committed[0]
         assert ledger.get_forecast(committed[1].forecast_id) == committed[1]
+        assert ledger.get_resolution(committed_resolution.resolution_id) == committed_resolution
         assert ledger.get_decision(committed[2].decision_id) == committed[2]
         assert ledger.get_order(committed[3].order_id) == committed[3]
         assert ledger.get_receipt(committed[4].receipt_id) == committed[4]
@@ -393,9 +470,12 @@ def test_postgres_atomic_commit_and_rollback(
             ledger.atomic() as batch,
         ):
             batch.append_snapshot(rolled_back[0])
+            batch.append_forecast(rolled_back[1])
+            batch.append_resolution(rolled_back_resolution)
             batch.append_forecast(committed[1])
 
         assert ledger.get_snapshot(rolled_back[0].snapshot_id) is None
+        assert ledger.get_resolution(rolled_back_resolution.resolution_id) is None
 
 
 def test_postgres_foreign_key_failure_leaves_no_record(
@@ -456,6 +536,42 @@ def test_postgres_append_only_trigger_rejects_update(
         assert ledger.get_forecast(forecast.forecast_id) == forecast
 
 
+@pytest.mark.parametrize(
+    "statement",
+    [
+        "UPDATE forecast_resolutions SET observed_outcome = 0 WHERE resolution_id = :id",
+        "DELETE FROM forecast_resolutions WHERE resolution_id = :id",
+        "TRUNCATE forecast_resolutions",
+    ],
+)
+def test_forecast_resolutions_reject_update_delete_and_truncate(
+    postgres_database_url: str,
+    statement: str,
+) -> None:
+    forecast = _build_bundle(_unique_prefix("resolution_immutable"))[1]
+    resolution = ForecastResolution(
+        resolution_id=f"resolution_{forecast.forecast_id}",
+        forecast_id=forecast.forecast_id,
+        observed_outcome=1,
+        resolved_at=forecast.as_of + timedelta(hours=1),
+    )
+    with PostgresLedger(postgres_database_url) as ledger:
+        ledger.append_forecast(forecast)
+        ledger.append_resolution(resolution)
+
+    engine = create_engine(postgres_database_url)
+    try:
+        with engine.connect() as connection:
+            transaction = connection.begin()
+            with pytest.raises(DBAPIError) as error:
+                connection.execute(text(statement), {"id": resolution.resolution_id})
+            transaction.rollback()
+    finally:
+        engine.dispose()
+
+    assert _sqlstate(error.value) == "55000"
+
+
 def test_postgres_schema_and_unavailability_translation(
     postgres_database_url: str,
 ) -> None:
@@ -466,7 +582,7 @@ def test_postgres_schema_and_unavailability_translation(
     try:
         with pytest.raises(
             LedgerSchemaError,
-            match="expected 999, got 1",
+            match="expected 999, got 2",
         ):
             incompatible.validate_schema()
     finally:
@@ -631,7 +747,7 @@ def test_api_startup_propagates_incompatible_schema_without_disposing_external_l
         with (
             pytest.raises(
                 LedgerSchemaError,
-                match="expected 999, got 1",
+                match="expected 999, got 2",
             ),
             TestClient(app),
         ):

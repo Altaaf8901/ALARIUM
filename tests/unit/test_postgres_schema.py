@@ -1,12 +1,13 @@
 import re
 from pathlib import Path
 
-SCHEMA_PATH = Path(__file__).resolve().parents[2] / "infra" / "postgres" / "init" / "001_schema.sql"
+MIGRATIONS_PATH = Path(__file__).resolve().parents[2] / "infra" / "postgres" / "init"
 
 LEDGER_TABLES = (
     "market_snapshots",
     "price_quotes",
     "forecasts",
+    "forecast_resolutions",
     "decisions",
     "orders",
     "execution_receipts",
@@ -21,7 +22,11 @@ IMMUTABLE_TABLES = (
 
 
 def _schema() -> str:
-    return SCHEMA_PATH.read_text(encoding="utf-8")
+    return "\n".join(path.read_text(encoding="utf-8") for path in _migrations())
+
+
+def _migrations() -> tuple[Path, ...]:
+    return tuple(sorted(MIGRATIONS_PATH.glob("*.sql")))
 
 
 def _compact(value: str) -> str:
@@ -42,9 +47,14 @@ def _table_body(schema: str, table_name: str) -> str:
 def test_schema_declares_canonical_version_and_expected_tables() -> None:
     schema = _schema()
 
-    assert schema.startswith("BEGIN;\n")
+    assert [path.name for path in _migrations()] == ["001_schema.sql", "002_reporting.sql"]
+    assert all(path.read_text(encoding="utf-8").startswith("BEGIN;\n") for path in _migrations())
+    assert all(
+        path.read_text(encoding="utf-8").rstrip().endswith("COMMIT;") for path in _migrations()
+    )
     assert schema.rstrip().endswith("COMMIT;")
     assert "VALUES (1, 'append-only PostgreSQL ledger foundation')" in schema
+    assert "VALUES (2, 'forecast resolution reporting foundation')" in schema
 
     declared_tables = set(re.findall(r"CREATE TABLE IF NOT EXISTS ([a-z_]+) \(", schema))
     assert declared_tables == {
@@ -62,6 +72,18 @@ def test_snapshot_quotes_preserve_deterministic_tuple_order() -> None:
     assert "jsonb_array_length(outcome_ids) >= 2" in snapshots
     assert "quote_position INTEGER NOT NULL CHECK (quote_position >= 0)" in quotes
     assert "UNIQUE (snapshot_id, quote_position)" in quotes
+
+
+def test_forecast_resolutions_enforce_one_binary_outcome_per_forecast() -> None:
+    schema = _schema()
+    resolutions = _compact(_table_body(schema, "forecast_resolutions"))
+
+    assert "resolution_id TEXT PRIMARY KEY" in resolutions
+    assert "forecast_id TEXT NOT NULL UNIQUE REFERENCES forecasts(forecast_id)" in resolutions
+    assert "observed_outcome INTEGER NOT NULL CHECK (observed_outcome IN (0, 1))" in resolutions
+    assert "resolved_at TIMESTAMPTZ NOT NULL" in resolutions
+    assert "inserted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()" in resolutions
+    assert "ON DELETE CASCADE" not in schema.upper()
 
 
 def test_orders_and_execution_receipts_are_separate_immutable_records() -> None:
@@ -162,6 +184,7 @@ def test_ledger_inserts_are_audited_without_recursive_audit_trigger() -> None:
         "market_snapshots": "snapshot_id",
         "price_quotes": "quote_id",
         "forecasts": "forecast_id",
+        "forecast_resolutions": "resolution_id",
         "decisions": "decision_id",
         "orders": "order_id",
         "execution_receipts": "receipt_id",

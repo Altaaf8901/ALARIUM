@@ -18,6 +18,7 @@ from alarium.core.models import (
     Decision,
     ExecutionReceipt,
     Forecast,
+    ForecastResolution,
     MarketSnapshot,
     OrderRequest,
     Settlement,
@@ -32,6 +33,7 @@ from alarium.data.postgres import PostgresLedger
 from alarium.data.postgres_mapping import (
     forecast_to_row,
     order_to_row,
+    resolution_to_row,
     snapshot_to_rows,
 )
 
@@ -43,6 +45,24 @@ class _Diagnostics:
 class _UniqueViolation(Exception):
     sqlstate: str = "23505"
     diag: _Diagnostics = _Diagnostics()
+
+
+class _ResolutionIdDiagnostics:
+    constraint_name: str = "forecast_resolutions_pkey"
+
+
+class _ResolutionIdViolation(Exception):
+    sqlstate: str = "23505"
+    diag: _ResolutionIdDiagnostics = _ResolutionIdDiagnostics()
+
+
+class _ResolutionForecastDiagnostics:
+    constraint_name: str = "forecast_resolutions_forecast_id_key"
+
+
+class _ResolutionForecastViolation(Exception):
+    sqlstate: str = "23505"
+    diag: _ResolutionForecastDiagnostics = _ResolutionForecastDiagnostics()
 
 
 def _mock_engine() -> tuple[MagicMock, MagicMock]:
@@ -199,6 +219,46 @@ def test_get_forecast_returns_none_when_identifier_is_missing() -> None:
     assert ledger.get_forecast("missing_forecast") is None
 
 
+def test_resolution_append_and_get_preserve_mapping(
+    forecast: Forecast,
+    now: datetime,
+) -> None:
+    engine, connection = _mock_engine()
+    ledger = PostgresLedger(engine=engine)
+    resolution = ForecastResolution(
+        resolution_id="resolution_postgres_unit",
+        forecast_id=forecast.forecast_id,
+        observed_outcome=1,
+        resolved_at=now,
+    )
+
+    ledger.append_resolution(resolution)
+
+    append_call = connection.execute.call_args
+    assert append_call.args[0].is_insert
+    assert append_call.args[1] == resolution_to_row(resolution)
+
+    connection.reset_mock()
+    result = MagicMock()
+    row = resolution_to_row(resolution)
+    row["inserted_at"] = now
+    result.mappings.return_value.one_or_none.return_value = row
+    connection.execute.return_value = result
+
+    assert ledger.get_resolution(resolution.resolution_id) == resolution
+    assert connection.execute.call_args.args[0].is_select
+
+
+def test_get_resolution_returns_none_when_identifier_is_missing() -> None:
+    engine, connection = _mock_engine()
+    ledger = PostgresLedger(engine=engine)
+    result = MagicMock()
+    result.mappings.return_value.one_or_none.return_value = None
+    connection.execute.return_value = result
+
+    assert ledger.get_resolution("missing_resolution") is None
+
+
 def test_atomic_reuses_one_connection_for_all_record_types(
     market: MarketSnapshot,
     forecast: Forecast,
@@ -211,10 +271,17 @@ def test_atomic_reuses_one_connection_for_all_record_types(
         forecast,
         now,
     )
+    resolution = ForecastResolution(
+        resolution_id="resolution_postgres_unit",
+        forecast_id=forecast.forecast_id,
+        observed_outcome=1,
+        resolved_at=now,
+    )
 
     with ledger.atomic() as batch:
         batch.append_snapshot(market)
         batch.append_forecast(forecast)
+        batch.append_resolution(resolution)
         batch.append_decision(decision)
         batch.append_order(order)
         batch.append_receipt(receipt)
@@ -223,7 +290,7 @@ def test_atomic_reuses_one_connection_for_all_record_types(
     engine.connect.assert_called_once_with()
     connection.begin.assert_called_once_with()
     engine.begin.assert_not_called()
-    assert connection.execute.call_count == 7
+    assert connection.execute.call_count == 8
 
 
 def test_nested_atomic_uses_savepoint_on_bound_connection(
@@ -273,6 +340,35 @@ def test_duplicate_identifier_is_translated_to_conflict(
         match=rf"duplicate forecast_id: {forecast.forecast_id}",
     ):
         ledger.append_forecast(forecast)
+
+
+@pytest.mark.parametrize(
+    ("original_error", "message"),
+    [
+        (_ResolutionIdViolation("duplicate key"), "duplicate resolution_id: resolution_duplicate"),
+        (
+            _ResolutionForecastViolation("duplicate key"),
+            "forecast_id already resolved: forecast_duplicate",
+        ),
+    ],
+)
+def test_resolution_unique_violations_are_translated_with_correct_values(
+    original_error: Exception,
+    message: str,
+    now: datetime,
+) -> None:
+    engine, connection = _mock_engine()
+    ledger = PostgresLedger(engine=engine)
+    resolution = ForecastResolution(
+        resolution_id="resolution_duplicate",
+        forecast_id="forecast_duplicate",
+        observed_outcome=0,
+        resolved_at=now,
+    )
+    connection.execute.side_effect = IntegrityError("INSERT", {}, original_error)
+
+    with pytest.raises(LedgerConflictError, match=message):
+        ledger.append_resolution(resolution)
 
 
 def test_connection_failure_is_translated_to_unavailable() -> None:
@@ -364,9 +460,10 @@ def test_validate_schema_checks_version_and_all_ledger_tables() -> None:
     ledger = PostgresLedger(engine=engine)
 
     version_result = MagicMock()
-    version_result.scalar_one_or_none.return_value = 1
+    version_result.scalar_one_or_none.return_value = 2
     connection.execute.side_effect = [
         version_result,
+        MagicMock(),
         MagicMock(),
         MagicMock(),
         MagicMock(),
@@ -378,7 +475,7 @@ def test_validate_schema_checks_version_and_all_ledger_tables() -> None:
 
     ledger.validate_schema()
 
-    assert connection.execute.call_count == 8
+    assert connection.execute.call_count == 9
     assert all(call.args[0].is_select for call in connection.execute.call_args_list)
 
 

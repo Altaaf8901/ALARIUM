@@ -16,6 +16,7 @@ from alarium.core.models import (
     Decision,
     ExecutionReceipt,
     Forecast,
+    ForecastResolution,
     MarketSnapshot,
     OrderRequest,
     PriceQuote,
@@ -31,6 +32,8 @@ from alarium.data.postgres_mapping import (
     order_to_row,
     receipt_from_row,
     receipt_to_row,
+    resolution_from_row,
+    resolution_to_row,
     settlement_from_row,
     settlement_to_row,
     snapshot_from_rows,
@@ -177,6 +180,44 @@ def test_forecast_mapping_round_trip_preserves_decimal_and_tuple_values(
 
     assert row["explanation_codes"] == ["FORM_EDGE", "MARKET_GAP"]
     assert forecast_from_row(row) == forecast
+
+
+def test_resolution_mapping_round_trip_preserves_strict_domain_values(
+    now: datetime,
+) -> None:
+    resolution = ForecastResolution(
+        resolution_id="resolution_mapping",
+        forecast_id="forecast_mapping",
+        observed_outcome=1,
+        resolved_at=now,
+    )
+
+    row = resolution_to_row(resolution)
+
+    assert row == {
+        "resolution_id": "resolution_mapping",
+        "forecast_id": "forecast_mapping",
+        "observed_outcome": 1,
+        "resolved_at": now,
+    }
+    assert resolution_from_row(row) == resolution
+    assert resolution_from_row(row).resolved_at.tzinfo is not None
+
+
+@pytest.mark.parametrize("invalid_outcome", [True, "1", 2])
+def test_resolution_mapping_rejects_incompatible_outcomes(
+    now: datetime,
+    invalid_outcome: object,
+) -> None:
+    with pytest.raises(ValueError):
+        resolution_from_row(
+            {
+                "resolution_id": "resolution_invalid",
+                "forecast_id": "forecast_mapping",
+                "observed_outcome": invalid_outcome,
+                "resolved_at": now,
+            }
+        )
 
 
 def test_decision_mapping_round_trip_preserves_enums_and_optional_decimals(
