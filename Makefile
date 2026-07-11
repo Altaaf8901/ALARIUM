@@ -10,7 +10,7 @@ test:
 test-postgres:
 	@test -n "$$ALARIUM_TEST_DATABASE_URL" || \
 		(echo "ALARIUM_TEST_DATABASE_URL is required" >&2; exit 1)
-	pytest --no-cov -m postgres tests/integration/test_postgres_ledger.py
+	pytest --no-cov -m postgres tests/integration
 
 lint:
 	ruff check .
