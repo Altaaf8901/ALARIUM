@@ -10,7 +10,7 @@ from uuid import uuid4
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
@@ -40,7 +40,9 @@ from alarium.data.errors import (
     LedgerSchemaError,
     LedgerUnavailableError,
 )
+from alarium.data.in_memory import InMemoryLedger
 from alarium.data.postgres import PostgresLedger
+from alarium.data.reporting import CalibrationReportFilters
 
 pytestmark = pytest.mark.postgres
 
@@ -209,6 +211,38 @@ def _unique_prefix(label: str) -> str:
     return f"{label}_{uuid4().hex}"
 
 
+def _build_reporting_bundle(
+    prefix: str,
+    *,
+    created_at: datetime,
+    model_version: str,
+    domain: Domain = Domain.SPORTS,
+    market_type: MarketType = MarketType.BINARY,
+    action: DecisionAction = DecisionAction.BET,
+) -> tuple[MarketSnapshot, Forecast, Decision]:
+    snapshot, forecast, decision, _, _, _ = _build_bundle(prefix)
+    snapshot = snapshot.model_copy(update={"domain": domain, "market_type": market_type})
+    forecast = forecast.model_copy(update={"model_version": model_version})
+    decision_updates: dict[str, object] = {"created_at": created_at, "action": action}
+    if action is DecisionAction.NO_BET:
+        decision_updates["approved_stake"] = Decimal("0")
+    decision = decision.model_copy(update=decision_updates)
+    return snapshot, forecast, decision
+
+
+def _append_reporting_record(
+    ledger: PostgresLedger | InMemoryLedger,
+    record: tuple[MarketSnapshot, Forecast, Decision],
+    resolution: ForecastResolution | None = None,
+) -> None:
+    snapshot, forecast, decision = record
+    ledger.append_snapshot(snapshot)
+    ledger.append_forecast(forecast)
+    if resolution is not None:
+        ledger.append_resolution(resolution)
+    ledger.append_decision(decision)
+
+
 def _render_url(url: URL) -> str:
     return url.render_as_string(hide_password=False)
 
@@ -372,6 +406,214 @@ def test_postgres_rejects_duplicate_resolution_and_resolved_forecast(
             match=rf"forecast_id already resolved: {forecast.forecast_id}",
         ):
             ledger.append_resolution(second)
+
+
+def test_postgres_calibration_reporting_filters_orders_and_matches_in_memory(
+    postgres_database_url: str,
+) -> None:
+    prefix = _unique_prefix("calibration_reporting")
+    model_version = f"model_{prefix}"
+    base_time = datetime(2090, 1, 1, 12, 0, tzinfo=UTC)
+    earlier = _build_reporting_bundle(
+        f"{prefix}_a",
+        created_at=base_time,
+        model_version=model_version,
+    )
+    same_time = _build_reporting_bundle(
+        f"{prefix}_b",
+        created_at=base_time + timedelta(minutes=1),
+        model_version=model_version,
+        domain=Domain.POLITICS,
+        market_type=MarketType.SPREAD,
+        action=DecisionAction.NO_BET,
+    )
+    later = _build_reporting_bundle(
+        f"{prefix}_c",
+        created_at=base_time + timedelta(minutes=1),
+        model_version=model_version,
+    )
+    resolution = ForecastResolution(
+        resolution_id=f"resolution_{prefix}",
+        forecast_id=earlier[1].forecast_id,
+        observed_outcome=1,
+        resolved_at=base_time + timedelta(hours=1),
+    )
+    memory = InMemoryLedger()
+
+    with PostgresLedger(postgres_database_url) as postgres:
+        for ledger in (postgres, memory):
+            _append_reporting_record(ledger, earlier, resolution)
+            _append_reporting_record(ledger, later)
+            _append_reporting_record(ledger, same_time)
+
+        isolated = CalibrationReportFilters(model_version=model_version)
+        postgres_rows = postgres.read_calibration_rows(isolated)
+
+        assert postgres_rows == memory.read_calibration_rows(isolated)
+        assert tuple(row.decision.decision_id for row in postgres_rows) == (
+            earlier[2].decision_id,
+            same_time[2].decision_id,
+            later[2].decision_id,
+        )
+        assert postgres_rows[0].decision == earlier[2]
+        assert postgres_rows[0].forecast == earlier[1]
+        assert postgres_rows[0].resolution == resolution
+        assert postgres_rows[0].domain is Domain.SPORTS
+        assert postgres_rows[0].market_type is MarketType.BINARY
+        assert postgres_rows[1].resolution is None
+
+        def decision_ids(filters: CalibrationReportFilters) -> tuple[str, ...]:
+            return tuple(
+                row.decision.decision_id for row in postgres.read_calibration_rows(filters)
+            )
+
+        assert decision_ids(
+            CalibrationReportFilters(
+                created_at_from=base_time + timedelta(minutes=1),
+                model_version=model_version,
+            )
+        ) == (same_time[2].decision_id, later[2].decision_id)
+        assert decision_ids(
+            CalibrationReportFilters(
+                created_at_before=base_time + timedelta(minutes=1),
+                model_version=model_version,
+            )
+        ) == (earlier[2].decision_id,)
+        assert decision_ids(
+            CalibrationReportFilters(model_version=model_version, domain=Domain.SPORTS)
+        ) == (earlier[2].decision_id, later[2].decision_id)
+        assert decision_ids(
+            CalibrationReportFilters(model_version=model_version, domain=Domain.POLITICS)
+        ) == (same_time[2].decision_id,)
+        assert decision_ids(
+            CalibrationReportFilters(
+                model_version=model_version,
+                market_type=MarketType.BINARY,
+            )
+        ) == (earlier[2].decision_id, later[2].decision_id)
+        assert decision_ids(
+            CalibrationReportFilters(
+                model_version=model_version,
+                market_type=MarketType.SPREAD,
+            )
+        ) == (same_time[2].decision_id,)
+        assert decision_ids(
+            CalibrationReportFilters(
+                model_version=model_version,
+                action=DecisionAction.BET,
+            )
+        ) == (earlier[2].decision_id, later[2].decision_id)
+        assert decision_ids(
+            CalibrationReportFilters(
+                model_version=model_version,
+                action=DecisionAction.NO_BET,
+            )
+        ) == (same_time[2].decision_id,)
+        assert (
+            postgres.read_calibration_rows(
+                CalibrationReportFilters(model_version="nonmatching-model")
+            )
+            == ()
+        )
+        assert decision_ids(
+            CalibrationReportFilters(
+                model_version=model_version,
+                domain=Domain.POLITICS,
+                market_type=MarketType.SPREAD,
+                action=DecisionAction.NO_BET,
+            )
+        ) == (same_time[2].decision_id,)
+        assert (
+            decision_ids(
+                CalibrationReportFilters(
+                    model_version=model_version,
+                    domain=Domain.POLITICS,
+                    market_type=MarketType.BINARY,
+                    action=DecisionAction.NO_BET,
+                )
+            )
+            == ()
+        )
+
+
+def test_postgres_calibration_reporting_is_select_only_and_preserves_all_counts(
+    postgres_database_url: str,
+) -> None:
+    prefix = _unique_prefix("calibration_read_only")
+    model_version = f"model_{prefix}"
+    record = _build_reporting_bundle(
+        prefix,
+        created_at=datetime(2091, 1, 1, tzinfo=UTC),
+        model_version=model_version,
+    )
+    resolution = ForecastResolution(
+        resolution_id=f"resolution_{prefix}",
+        forecast_id=record[1].forecast_id,
+        observed_outcome=0,
+        resolved_at=datetime(2091, 1, 2, tzinfo=UTC),
+    )
+    table_names = (
+        "market_snapshots",
+        "price_quotes",
+        "forecasts",
+        "forecast_resolutions",
+        "decisions",
+        "orders",
+        "execution_receipts",
+        "settlements",
+        "audit_events",
+    )
+    engine = create_engine(postgres_database_url)
+    ledger = PostgresLedger(engine=engine)
+    captured: list[str] = []
+
+    def capture_statement(
+        _connection: object,
+        _cursor: object,
+        statement: str,
+        _parameters: object,
+        _context: object,
+        _executemany: bool,
+    ) -> None:
+        captured.append(statement)
+
+    try:
+        _append_reporting_record(ledger, record, resolution)
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+            before = {
+                name: int(connection.execute(text(f"SELECT COUNT(*) FROM {name}")).scalar_one())
+                for name in table_names
+            }
+
+        event.listen(engine, "before_cursor_execute", capture_statement)
+        try:
+            rows = ledger.read_calibration_rows(
+                CalibrationReportFilters(model_version=model_version)
+            )
+        finally:
+            event.remove(engine, "before_cursor_execute", capture_statement)
+
+        with engine.connect() as connection:
+            after = {
+                name: int(connection.execute(text(f"SELECT COUNT(*) FROM {name}")).scalar_one())
+                for name in table_names
+            }
+    finally:
+        ledger.dispose()
+        engine.dispose()
+
+    normalized = tuple(statement.lstrip().upper() for statement in captured)
+    assert captured
+    assert all(statement.startswith("SELECT") for statement in normalized)
+    assert not any(
+        statement.startswith(("INSERT", "UPDATE", "DELETE", "TRUNCATE")) for statement in normalized
+    )
+    assert before == after
+    assert len(rows) == 1
+    assert rows[0].decision == record[2]
+    assert rows[0].forecast == record[1]
+    assert rows[0].resolution == resolution
 
 
 def test_postgres_rejects_every_duplicate_identifier(

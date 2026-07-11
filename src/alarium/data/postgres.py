@@ -33,6 +33,7 @@ from sqlalchemy.exc import (
     TimeoutError as SQLAlchemyTimeoutError,
 )
 
+from alarium.core.enums import Domain, MarketType
 from alarium.core.models import (
     Decision,
     ExecutionReceipt,
@@ -65,6 +66,7 @@ from alarium.data.postgres_mapping import (
     snapshot_from_rows,
     snapshot_to_rows,
 )
+from alarium.data.reporting import CalibrationReadRow, CalibrationReportFilters
 
 EXPECTED_SCHEMA_VERSION = 2
 
@@ -440,6 +442,84 @@ class PostgresLedger:
                 .one_or_none()
             )
             return None if row is None else decision_from_row(row)
+
+        return self._read(operation)
+
+    def read_calibration_rows(
+        self,
+        filters: CalibrationReportFilters | None = None,
+    ) -> tuple[CalibrationReadRow, ...]:
+        effective_filters = filters or CalibrationReportFilters()
+        statement = select(
+            *(column.label(f"decision__{column.name}") for column in decisions.c),
+            *(column.label(f"forecast__{column.name}") for column in forecasts.c),
+            *(column.label(f"resolution__{column.name}") for column in forecast_resolutions.c),
+            market_snapshots.c.domain.label("snapshot__domain"),
+            market_snapshots.c.market_type.label("snapshot__market_type"),
+        ).select_from(
+            decisions.join(
+                forecasts,
+                decisions.c.forecast_id == forecasts.c.forecast_id,
+            )
+            .join(
+                market_snapshots,
+                decisions.c.snapshot_id == market_snapshots.c.snapshot_id,
+            )
+            .outerjoin(
+                forecast_resolutions,
+                forecasts.c.forecast_id == forecast_resolutions.c.forecast_id,
+            )
+        )
+
+        if effective_filters.created_at_from is not None:
+            statement = statement.where(decisions.c.created_at >= effective_filters.created_at_from)
+        if effective_filters.created_at_before is not None:
+            statement = statement.where(
+                decisions.c.created_at < effective_filters.created_at_before
+            )
+        if effective_filters.model_version is not None:
+            statement = statement.where(
+                forecasts.c.model_version == effective_filters.model_version
+            )
+        if effective_filters.domain is not None:
+            statement = statement.where(market_snapshots.c.domain == effective_filters.domain.value)
+        if effective_filters.market_type is not None:
+            statement = statement.where(
+                market_snapshots.c.market_type == effective_filters.market_type.value
+            )
+        if effective_filters.action is not None:
+            statement = statement.where(decisions.c.action == effective_filters.action.value)
+
+        statement = statement.order_by(decisions.c.created_at.asc(), decisions.c.decision_id.asc())
+
+        def operation(connection: Connection) -> tuple[CalibrationReadRow, ...]:
+            rows = connection.execute(statement).mappings().all()
+            reconstructed: list[CalibrationReadRow] = []
+            for row in rows:
+                decision_row = {
+                    column.name: row[f"decision__{column.name}"] for column in decisions.c
+                }
+                forecast_row = {
+                    column.name: row[f"forecast__{column.name}"] for column in forecasts.c
+                }
+                resolution_row = {
+                    column.name: row[f"resolution__{column.name}"]
+                    for column in forecast_resolutions.c
+                }
+                reconstructed.append(
+                    CalibrationReadRow(
+                        decision=decision_from_row(decision_row),
+                        forecast=forecast_from_row(forecast_row),
+                        resolution=(
+                            None
+                            if resolution_row["resolution_id"] is None
+                            else resolution_from_row(resolution_row)
+                        ),
+                        domain=Domain(row["snapshot__domain"]),
+                        market_type=MarketType(row["snapshot__market_type"]),
+                    )
+                )
+            return tuple(reconstructed)
 
         return self._read(operation)
 
