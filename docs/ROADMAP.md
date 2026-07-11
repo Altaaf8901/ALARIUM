@@ -8,7 +8,7 @@
 - [x] Paper execution and settlement primitives.
 - [x] Test, CI, documentation, and database foundation.
 - [ ] Persist the Python repositories to PostgreSQL.
-- [ ] Produce calibration and coverage reports.
+- [x] Produce calibration and coverage reports.
 
 ## V1 — One market family
 

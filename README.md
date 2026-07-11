@@ -118,6 +118,8 @@ alarium version             # Print package version
 alarium config-check        # Validate the selected YAML profile
 alarium demo                # Run a deterministic paper-decision example
 alarium api --reload        # Start the local API
+alarium report calibration  # Render persisted calibration metrics as text
+alarium report calibration --format json  # Render deterministic JSON
 
 make test                   # Run test suite
 make lint                   # Ruff checks
@@ -137,6 +139,74 @@ alarium config-check
 ```
 
 Secrets belong in the environment or a managed secret store. They must never be committed.
+
+## Calibration reporting
+
+`alarium report calibration` reads persisted decisions, forecasts, market snapshots, and
+optional forecast resolutions from PostgreSQL. It renders a human-readable report by default;
+use `--format json` for deterministic, machine-readable JSON. The JSON output preserves stable
+field and tuple ordering and adds no generated timestamp, runtime duration, or database metadata.
+
+The command requires a PostgreSQL database URL supplied through `ALARIUM_DATABASE_URL` or an
+application configuration file. It does not silently fall back to an empty in-memory ledger. For
+local development with the repository's Docker database:
+
+```bash
+export ALARIUM_DATABASE_URL='postgresql+psycopg://alarium:alarium@127.0.0.1:5432/alarium'
+
+alarium report calibration
+alarium report calibration --format json
+```
+
+These are local example credentials, not production credentials.
+
+The reporting command supports these options:
+
+- `--created-at-from`: inclusive lower boundary on `Decision.created_at`.
+- `--created-at-before`: exclusive upper boundary on `Decision.created_at`.
+- `--model-version`: select one persisted forecast model version.
+- `--domain`: select an existing domain enum value, such as `sports`.
+- `--market-type`: select an existing market type, such as `binary`.
+- `--action`: select an existing decision action, such as `BET` or `NO_BET`.
+- `--config`: load an optional YAML configuration overlay.
+- `--format`: choose `text` or `json`; `text` is the default.
+
+Datetime filters must be timezone-aware ISO 8601 values. Supplied filters combine with logical
+AND. For example:
+
+```bash
+alarium report calibration \
+  --created-at-from '2026-07-01T00:00:00Z' \
+  --created-at-before '2026-08-01T00:00:00Z' \
+  --model-version 'model@1' \
+  --domain sports \
+  --market-type binary \
+  --action BET \
+  --format json
+```
+
+The report includes total rows, total distinct decisions, BET and NO_BET counts, decision
+coverage, settled and unresolved counts, correct and incorrect counts, accuracy, Brier score,
+binary log loss, mean forecast probability, observed positive-outcome rate, ten calibration
+buckets, expected calibration error, rejection-reason frequencies, and an
+accuracy-versus-coverage curve with an explicit point for every retained sample count.
+
+Decision coverage is `BET / (BET + NO_BET)`; other action types do not enter its denominator.
+Unresolved forecasts remain visible in population and rejection-reason counts but are excluded
+from correctness, proper scoring, probability/outcome aggregates, calibration buckets, expected
+calibration error, and the accuracy-versus-coverage curve. Original probabilities are passed to
+the scoring utilities; clipping occurs only inside binary log-loss calculation.
+
+All ten fixed buckets are always shown: `[0, 0.1)` through `[0.9, 1]`. Internal boundaries enter
+the bucket beginning at that boundary, `0.0` enters the first bucket, and `1.0` enters the final
+bucket. The accuracy-versus-coverage curve ranks settled forecasts from most to least confident
+by distance from `0.5`, using deterministic tie-breaking and output ordering.
+
+These metrics are evidence for calibration, proper scoring, coverage, and reproducibility; they
+do not prove profitability or guarantee outcomes, and accuracy is not sufficient on its own.
+Reporting is strictly read-only: it does not ingest outcomes, modify the ledger, create orders or
+execution records, enable a live connector, or perform real-money wagering. Execution remains
+paper-only, and reporting is compatible with the safe default `ALARIUM_LIVE_ENABLED=false`.
 
 ## Live deployment gates
 

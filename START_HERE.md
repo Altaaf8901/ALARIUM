@@ -35,6 +35,38 @@ Read these documents in order:
 - PostgreSQL foundation, Docker configuration, CI, and more than 40 automated tests.
 - No live venue adapter and no committed credentials.
 
+## Run a calibration report
+
+Calibration reporting reads existing PostgreSQL records; it does not ingest outcomes or write to
+the ledger. Start the local PostgreSQL service:
+
+```bash
+docker compose up -d postgres
+```
+
+Configure the local database URL:
+
+```bash
+export ALARIUM_DATABASE_URL='postgresql+psycopg://alarium:alarium@127.0.0.1:5432/alarium'
+```
+
+Render the default human-readable report:
+
+```bash
+alarium report calibration
+```
+
+Request deterministic machine-readable output:
+
+```bash
+alarium report calibration --format json
+```
+
+An empty report can be valid when no persisted decision rows match the selected filters.
+Unresolved rows remain visible in population counts and rejection-reason frequencies, but they
+do not affect scored metrics. Reporting remains read-only, execution remains paper-only, and the
+safe default remains `ALARIUM_LIVE_ENABLED=false`.
+
 ## Correct next milestone
 
 Complete V0 persistence and reporting, then select exactly one lawful, liquid, pre-event binary
