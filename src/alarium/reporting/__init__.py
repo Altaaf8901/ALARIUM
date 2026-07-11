@@ -5,6 +5,10 @@ from alarium.reporting.calibration import (
     CalibrationReport,
     RejectionReasonFrequency,
 )
+from alarium.reporting.rendering import (
+    render_calibration_report_json,
+    render_calibration_report_text,
+)
 
 __all__ = [
     "AccuracyCoveragePoint",
@@ -12,4 +16,6 @@ __all__ = [
     "CalibrationReport",
     "RejectionReasonFrequency",
     "calculate_calibration_report",
+    "render_calibration_report_json",
+    "render_calibration_report_text",
 ]
