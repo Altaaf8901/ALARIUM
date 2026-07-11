@@ -9,12 +9,14 @@ from alarium import __version__
 from alarium.config import load_settings
 from alarium.demo import run_demo
 from alarium.logging import configure_logging
+from alarium.reporting.cli import report_app
 
 app = typer.Typer(
     name="alarium",
     help="ALARIUM probabilistic market intelligence and paper-trading CLI.",
     no_args_is_help=True,
 )
+app.add_typer(report_app, name="report")
 
 
 @app.command()
