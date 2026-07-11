@@ -9,10 +9,13 @@ from uuid import uuid4
 
 import psycopg
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.exc import DBAPIError, IntegrityError
 
+from alarium.api.app import create_app
+from alarium.config import AppSettings
 from alarium.core.enums import (
     DecisionAction,
     Domain,
@@ -26,6 +29,7 @@ from alarium.core.models import (
     Forecast,
     MarketSnapshot,
     OrderRequest,
+    PortfolioState,
     PriceQuote,
     Settlement,
 )
@@ -514,3 +518,125 @@ def test_postgres_disposal_is_deterministic(
         match="engine is disposed",
     ):
         ledger.ping()
+
+
+def test_api_uses_configured_postgres_ledger_and_disposes_on_shutdown(
+    postgres_database_url: str,
+    market: MarketSnapshot,
+    forecast: Forecast,
+    portfolio: PortfolioState,
+    now: datetime,
+) -> None:
+    settings = AppSettings(database_url=postgres_database_url)
+    app = create_app(settings)
+
+    with TestClient(app) as client:
+        ledger = app.state.ledger
+
+        assert isinstance(ledger, PostgresLedger)
+        assert ledger.ping() is True
+
+        health = client.get("/health")
+        assert health.status_code == 200
+        assert health.json()["live_enabled"] is False
+
+        decision = client.post(
+            "/v1/decisions/value",
+            json={
+                "market": market.model_dump(mode="json"),
+                "forecast": forecast.model_dump(mode="json"),
+                "portfolio": portfolio.model_dump(mode="json"),
+                "as_of": now.isoformat(),
+            },
+        )
+        assert decision.status_code == 200
+        assert decision.json()["action"] == "BET"
+
+    with pytest.raises(
+        LedgerUnavailableError,
+        match="PostgreSQL ledger engine is disposed",
+    ):
+        ledger.ping()
+
+
+def test_api_startup_propagates_unavailable_database_and_disposes_owned_ledger(
+    postgres_database_url: str,
+) -> None:
+    base_url = make_url(postgres_database_url)
+    unavailable_query = dict(base_url.query)
+    unavailable_query["connect_timeout"] = "1"
+    unavailable_url = _render_url(
+        base_url.set(
+            port=1,
+            query=unavailable_query,
+        )
+    )
+    app = create_app(AppSettings(database_url=unavailable_url))
+
+    with (
+        pytest.raises(
+            LedgerUnavailableError,
+            match="PostgreSQL ledger is unavailable",
+        ),
+        TestClient(app),
+    ):
+        pass
+
+    ledger = app.state.ledger
+    assert isinstance(ledger, PostgresLedger)
+
+    with pytest.raises(
+        LedgerUnavailableError,
+        match="PostgreSQL ledger engine is disposed",
+    ):
+        ledger.ping()
+
+
+def test_api_startup_propagates_missing_schema_and_disposes_owned_ledger(
+    postgres_database_url: str,
+) -> None:
+    base_url = make_url(postgres_database_url)
+    missing_schema_url = _render_url(base_url.set(database="postgres"))
+    app = create_app(AppSettings(database_url=missing_schema_url))
+
+    with (
+        pytest.raises(
+            LedgerSchemaError,
+            match="PostgreSQL ledger schema is missing or incompatible",
+        ),
+        TestClient(app),
+    ):
+        pass
+
+    ledger = app.state.ledger
+    assert isinstance(ledger, PostgresLedger)
+
+    with pytest.raises(
+        LedgerUnavailableError,
+        match="PostgreSQL ledger engine is disposed",
+    ):
+        ledger.ping()
+
+
+def test_api_startup_propagates_incompatible_schema_without_disposing_external_ledger(
+    postgres_database_url: str,
+) -> None:
+    ledger = PostgresLedger(
+        postgres_database_url,
+        expected_schema_version=999,
+    )
+    app = create_app(AppSettings(), ledger=ledger)
+
+    try:
+        with (
+            pytest.raises(
+                LedgerSchemaError,
+                match="expected 999, got 1",
+            ),
+            TestClient(app),
+        ):
+            pass
+
+        assert ledger.ping() is True
+    finally:
+        ledger.dispose()
