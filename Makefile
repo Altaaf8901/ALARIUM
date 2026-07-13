@@ -1,4 +1,4 @@
-.PHONY: setup test test-postgres lint format typecheck verify build demo api compose-up compose-down clean
+.PHONY: setup test test-postgres lint format typecheck verify security build demo api compose-up compose-down clean
 
 setup:
 	python -m pip install --upgrade pip
@@ -27,6 +27,36 @@ verify:
 	ruff check .
 	mypy src tests
 	pytest
+
+security:
+	python scripts/validate_repo.py
+	docker run --rm \
+		--user "$$(id -u):$$(id -g)" \
+		--volume "$(CURDIR):/repo:ro" \
+		--workdir /repo \
+		ghcr.io/gitleaks/gitleaks:v8.30.1 \
+		git \
+		--config /repo/.gitleaks.toml \
+		--redact=100 \
+		--no-banner \
+		--no-color \
+		--log-level error \
+		--log-opts="--all" \
+		/repo
+	@audit_requirements="$$(mktemp)" && \
+		trap 'rm -f "$$audit_requirements"' 0 && \
+		python -m pip freeze --exclude-editable > "$$audit_requirements" && \
+		python -m pip_audit \
+			--requirement "$$audit_requirements" \
+			--no-deps \
+			--disable-pip \
+			--strict \
+			--progress-spinner off \
+			--format columns \
+			--desc off \
+			--aliases off \
+			--vulnerability-service pypi \
+			--output -
 
 build:
 	./scripts/build_release.sh
