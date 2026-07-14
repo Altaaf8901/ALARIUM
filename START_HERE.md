@@ -75,12 +75,13 @@ safe default remains `ALARIUM_LIVE_ENABLED=false`.
 
 ## Current milestone
 
-The NBA Regular Season full-game moneyline semantics and promotion gates are frozen in
-`docs/markets/nba_regular_season_moneyline.md`.
+Provider-neutral contracts for the frozen NBA Regular Season full-game moneyline family are defined
+in `src/alarium/data/source_contracts.py`.
 
-A separate approval checkpoint is required before provider-neutral source contracts begin. No
-provider adapter, HTTP client, credential, scraping, polling, model training, arbitrage, live
-execution, or multi-market expansion is authorized.
+The contracts add immutable normalized source records and structural price/outcome source
+protocols only. No provider is selected or integrated, and no HTTP client, credential, SDK,
+scraping, polling, persistence adapter, model training, arbitrage, or live execution is
+authorized. Provider-specific implementation requires a separately approved phase.
 
 ## Repository rules
 

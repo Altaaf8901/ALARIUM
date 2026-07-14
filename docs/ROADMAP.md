@@ -28,6 +28,11 @@ See the
 [NBA Regular Season moneyline specification](markets/nba_regular_season_moneyline.md) and
 [ADR-0006](adr/0006-freeze-nba-moneyline-semantics.md).
 
+- [x] Define provider-neutral market price and official outcome source contracts.
+
+See `src/alarium/data/source_contracts.py` and the
+[provider-neutral data contracts](DATA_CONTRACTS.md).
+
 - [ ] Implement two independent price sources.
 - [ ] Build canonical event matching and rules reconciliation.
 - [ ] Establish the de-vigged market baseline.
