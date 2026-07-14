@@ -75,10 +75,11 @@ safe default remains `ALARIUM_LIVE_ENABLED=false`.
 
 ## Current milestone
 
-V0 is formally closed. The current milestone is V1 market-family selection: select exactly one
-lawful, liquid, pre-event binary market family before later V1 implementation begins. Do not add
-“everything” at once. Each domain must earn promotion through its own point-in-time data audit,
-model card, calibration report, and paper sample.
+V1 market-family selection is complete. The selected family is official NBA Regular Season,
+pre-event, full-game, two-outcome moneyline with all required overtime included.
+
+The next milestone is to freeze canonical market semantics and promotion gates before
+provider-neutral source contracts begin. No provider integration or live execution is authorized.
 
 ## Repository rules
 

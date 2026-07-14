@@ -16,7 +16,12 @@ paper-only boundary.
 
 ## V1 — One market family
 
-- [ ] Select one lawful, liquid, pre-event binary market family.
+- [x] Select one lawful, liquid, pre-event binary market family.
+
+Selected family: official NBA Regular Season, pre-event, full-game, two-outcome moneyline with
+all required overtime included. See
+[ADR-0005](adr/0005-select-nba-regular-season-moneyline.md).
+
 - [ ] Implement two independent price sources.
 - [ ] Build canonical event matching and rules reconciliation.
 - [ ] Establish the de-vigged market baseline.
