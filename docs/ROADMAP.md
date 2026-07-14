@@ -7,8 +7,12 @@
 - [x] Fractional-Kelly and hard risk limits.
 - [x] Paper execution and settlement primitives.
 - [x] Test, CI, documentation, and database foundation.
-- [ ] Persist the Python repositories to PostgreSQL.
+- [x] Persist the Python repositories to PostgreSQL.
 - [x] Produce calibration and coverage reports.
+
+V0 is formally closed. See
+[ADR-0004](adr/0004-v0-paper-foundation-closure.md) for the closure evidence and unchanged
+paper-only boundary.
 
 ## V1 — One market family
 

@@ -26,13 +26,19 @@ Read these documents in order:
 
 ## Current state
 
+V0 is formally closed as the paper foundation for subsequent milestones.
+
 - Typed Python package and HTTP/CLI boundaries.
 - Conservative value and arbitrage calculations.
 - Market-price baseline, calibration utilities, and forecaster registry.
 - Fractional-Kelly sizing, exposure caps, daily-loss limit, and kill switch.
 - Freshness, source-quality, jurisdiction, venue, and live-mode firewall checks.
 - Deterministic paper executor and settlement/scoring primitives.
-- PostgreSQL foundation, Docker configuration, CI, and more than 40 automated tests.
+- Append-only PostgreSQL ledger persistence and immutable forecast-resolution persistence.
+- Read-only calibration reporting with deterministic metrics and CLI rendering.
+- Repository hardening with full-history Gitleaks scanning, dependency auditing, safer CI
+  credential handling, loopback-only local PostgreSQL exposure, and ignored local environment
+  overrides.
 - No live venue adapter and no committed credentials.
 
 ## Run a calibration report
@@ -67,11 +73,12 @@ Unresolved rows remain visible in population counts and rejection-reason frequen
 do not affect scored metrics. Reporting remains read-only, execution remains paper-only, and the
 safe default remains `ALARIUM_LIVE_ENABLED=false`.
 
-## Correct next milestone
+## Current milestone
 
-Complete V0 persistence and reporting, then select exactly one lawful, liquid, pre-event binary
-market family for V1. Do not add “everything” at once. Each domain must earn promotion through
-its own point-in-time data audit, model card, calibration report, and paper sample.
+V0 is formally closed. The current milestone is V1 market-family selection: select exactly one
+lawful, liquid, pre-event binary market family before later V1 implementation begins. Do not add
+“everything” at once. Each domain must earn promotion through its own point-in-time data audit,
+model card, calibration report, and paper sample.
 
 ## Repository rules
 
