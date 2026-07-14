@@ -2,16 +2,20 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_DB: alarium
-      POSTGRES_USER: alarium
-      POSTGRES_PASSWORD: alarium
+      POSTGRES_DB: ${ALARIUM_COMPOSE_POSTGRES_DB:-alarium}
+      POSTGRES_USER: ${ALARIUM_COMPOSE_POSTGRES_USER:-alarium}
+      POSTGRES_PASSWORD: ${ALARIUM_COMPOSE_POSTGRES_PASSWORD:-alarium}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${ALARIUM_COMPOSE_POSTGRES_PORT:-5432}:5432"
     volumes:
       - alarium-postgres:/var/lib/postgresql/data
       - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U alarium -d alarium"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}",
+        ]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -21,7 +25,7 @@ services:
     environment:
       ALARIUM_ENVIRONMENT: development
       ALARIUM_CONFIG: configs/paper.yaml
-      ALARIUM_DATABASE_URL: postgresql+psycopg://alarium:alarium@postgres:5432/alarium
+      ALARIUM_DATABASE_URL: postgresql+psycopg://${ALARIUM_COMPOSE_POSTGRES_USER:-alarium}:${ALARIUM_COMPOSE_POSTGRES_PASSWORD:-alarium}@postgres:5432/${ALARIUM_COMPOSE_POSTGRES_DB:-alarium}
       ALARIUM_EXECUTION_MODE: paper
       ALARIUM_LIVE_ENABLED: "false"
     ports:
