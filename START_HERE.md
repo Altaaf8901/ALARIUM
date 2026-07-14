@@ -78,10 +78,19 @@ safe default remains `ALARIUM_LIVE_ENABLED=false`.
 Provider-neutral contracts for the frozen NBA Regular Season full-game moneyline family are defined
 in `src/alarium/data/source_contracts.py`.
 
-The contracts add immutable normalized source records and structural price/outcome source
-protocols only. No provider is selected or integrated, and no HTTP client, credential, SDK,
-scraping, polling, persistence adapter, model training, arbitrage, or live execution is
-authorized. Provider-specific implementation requires a separately approved phase.
+The V1 source roles are conditionally selected for later licensed preflight: The Odds API and
+SportsDataIO for the two independent price roles, and Sportradar NBA API v8 for the authoritative
+event and outcome role. Sportradar's NBA league reference game identifier is the candidate
+canonical event key, subject to licensed sample validation.
+
+These are audit selections only. No provider adapter, credential, HTTP behavior, SDK, scraping,
+polling, persistence adapter, production ingestion, event matching, reconciliation, model
+training, arbitrage, or live execution is authorized. Licensing, payload, timestamp, historical
+coverage, identity, market-rules, retention, security, and separate implementation-approval gates
+remain open.
+
+Direct automated use of NBA.com, undocumented NBA website endpoints, and NBA.com scraping remains
+blocked without explicit permission or a separately approved legal and licensing determination.
 
 ## Repository rules
 

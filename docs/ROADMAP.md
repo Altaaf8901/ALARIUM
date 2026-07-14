@@ -33,6 +33,17 @@ See the
 See `src/alarium/data/source_contracts.py` and the
 [provider-neutral data contracts](DATA_CONTRACTS.md).
 
+- [x] Audit and conditionally select the V1 source roles.
+
+The conditional price-source roles are The Odds API and SportsDataIO. The conditional
+authoritative event and outcome role is Sportradar NBA API v8, with its NBA league reference game
+identifier as the candidate canonical event key. See
+[ADR-0007](adr/0007-select-v1-source-roles.md) and the
+[NBA V1 source audit](sources/nba_v1_source_audit.md).
+
+This checkpoint does not authorize provider implementation. Licensing, sample-access, identity,
+rules, timestamp, retention, security, and separate adapter-approval gates remain open.
+
 - [ ] Implement two independent price sources.
 - [ ] Build canonical event matching and rules reconciliation.
 - [ ] Establish the de-vigged market baseline.
