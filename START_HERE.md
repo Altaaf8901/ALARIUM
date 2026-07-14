@@ -75,11 +75,12 @@ safe default remains `ALARIUM_LIVE_ENABLED=false`.
 
 ## Current milestone
 
-V1 market-family selection is complete. The selected family is official NBA Regular Season,
-pre-event, full-game, two-outcome moneyline with all required overtime included.
+The NBA Regular Season full-game moneyline semantics and promotion gates are frozen in
+`docs/markets/nba_regular_season_moneyline.md`.
 
-The next milestone is to freeze canonical market semantics and promotion gates before
-provider-neutral source contracts begin. No provider integration or live execution is authorized.
+A separate approval checkpoint is required before provider-neutral source contracts begin. No
+provider adapter, HTTP client, credential, scraping, polling, model training, arbitrage, live
+execution, or multi-market expansion is authorized.
 
 ## Repository rules
 

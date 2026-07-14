@@ -22,6 +22,12 @@ Selected family: official NBA Regular Season, pre-event, full-game, two-outcome 
 all required overtime included. See
 [ADR-0005](adr/0005-select-nba-regular-season-moneyline.md).
 
+- [x] Freeze canonical market semantics and promotion gates.
+
+See the
+[NBA Regular Season moneyline specification](markets/nba_regular_season_moneyline.md) and
+[ADR-0006](adr/0006-freeze-nba-moneyline-semantics.md).
+
 - [ ] Implement two independent price sources.
 - [ ] Build canonical event matching and rules reconciliation.
 - [ ] Establish the de-vigged market baseline.
