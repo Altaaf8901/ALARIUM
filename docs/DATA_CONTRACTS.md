@@ -35,3 +35,22 @@ and approved stake, rejection reasons, and references to the forecast and market
 - `created_at`: decision production time.
 
 Backtests must query by `received_at`, not by the final corrected state of a source.
+
+## Provider-neutral market-source contracts
+
+`src/alarium/data/source_contracts.py` defines the accepted normalized boundary between future
+source adapters and ALARIUM's canonical NBA moneyline workflow.
+
+- `SourceEvent` freezes NBA Regular Season, non-NBA-Cup, pre-event event identity.
+- `SourceMoneylineSnapshot` requires full-game moneyline scope, explicit overtime inclusion,
+  exactly two unique team outcomes, point-in-time timestamps, rules lineage, and provenance.
+- `SourceMoneylineObservation` verifies that a snapshot and event describe the same source event,
+  canonical NBA game, schedule observation, and participating teams.
+- `OfficialGameOutcome` distinguishes automatically resolvable official finals from abnormal
+  statuses and material corrections that require review.
+- `SourceRejectionCode` preserves the semantic distinctions frozen by the market specification.
+- `MarketPriceSource` and `OfficialOutcomeSource` are structural protocols for future adapters.
+
+These contracts contain no HTTP behavior, provider SDK, credential, scraping, polling, database
+write, or live execution. Provider-specific payloads must be normalized outside this boundary.
+Raw licensed responses remain prohibited from Git; tests use representative synthetic records.

@@ -7,12 +7,43 @@
 - [x] Fractional-Kelly and hard risk limits.
 - [x] Paper execution and settlement primitives.
 - [x] Test, CI, documentation, and database foundation.
-- [ ] Persist the Python repositories to PostgreSQL.
+- [x] Persist the Python repositories to PostgreSQL.
 - [x] Produce calibration and coverage reports.
+
+V0 is formally closed. See
+[ADR-0004](adr/0004-v0-paper-foundation-closure.md) for the closure evidence and unchanged
+paper-only boundary.
 
 ## V1 — One market family
 
-- [ ] Select one lawful, liquid, pre-event binary market family.
+- [x] Select one lawful, liquid, pre-event binary market family.
+
+Selected family: official NBA Regular Season, pre-event, full-game, two-outcome moneyline with
+all required overtime included. See
+[ADR-0005](adr/0005-select-nba-regular-season-moneyline.md).
+
+- [x] Freeze canonical market semantics and promotion gates.
+
+See the
+[NBA Regular Season moneyline specification](markets/nba_regular_season_moneyline.md) and
+[ADR-0006](adr/0006-freeze-nba-moneyline-semantics.md).
+
+- [x] Define provider-neutral market price and official outcome source contracts.
+
+See `src/alarium/data/source_contracts.py` and the
+[provider-neutral data contracts](DATA_CONTRACTS.md).
+
+- [x] Audit and conditionally select the V1 source roles.
+
+The conditional price-source roles are The Odds API and SportsDataIO. The conditional
+authoritative event and outcome role is Sportradar NBA API v8, with its NBA league reference game
+identifier as the candidate canonical event key. See
+[ADR-0007](adr/0007-select-v1-source-roles.md) and the
+[NBA V1 source audit](sources/nba_v1_source_audit.md).
+
+This checkpoint does not authorize provider implementation. Licensing, sample-access, identity,
+rules, timestamp, retention, security, and separate adapter-approval gates remain open.
+
 - [ ] Implement two independent price sources.
 - [ ] Build canonical event matching and rules reconciliation.
 - [ ] Establish the de-vigged market baseline.
