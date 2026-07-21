@@ -1,8 +1,14 @@
 # NBA V1 source-role audit
 
 - **Status:** Conditional source-role selection
-- **Date:** 2026-07-14
-- **Decision record:** [ADR-0007](../adr/0007-select-v1-source-roles.md)
+- **Date:** 2026-07-21
+- **Source-role decision:** [ADR-0007](../adr/0007-select-v1-source-roles.md)
+- **General preflight decision:**
+  [ADR-0008](../adr/0008-provider-preflight-readiness.md)
+- **Sportradar planning decision:**
+  [ADR-0009](../adr/0009-sportradar-preflight-authorization-plan.md)
+- **Sportradar normative plan:**
+  [Sportradar NBA API v8 preflight plan](sportradar_nba_v8_preflight_plan.md)
 - **Normative market specification:**
   [NBA Regular Season full-game moneyline](../markets/nba_regular_season_moneyline.md)
 - **Normalized contract reference:** [Data contracts](../DATA_CONTRACTS.md)
@@ -18,6 +24,21 @@ Stage 5 conditionally assigns the following provider roles for later licensed pr
 Sportradar's NBA league reference game identifier is the candidate canonical official NBA game
 identifier. The Sportradar GUID is a provider identifier and is not the candidate canonical key.
 
+Stage 6B defines the Sportradar NBA API v8 preflight authorization package in ADR-0009 and the
+normative provider plan. It establishes planning controls only. Active provider preflight has not
+begun, and no provider-specific evidence gate has passed.
+
+Sportradar is planned before either price source because canonical official NBA game identity,
+official team identity, NBA Regular Season eligibility, NBA Cup exclusion, schedule continuity,
+authoritative status and finality, official scores and winner, and correction detection are
+prerequisites for deterministic price-source matching and settlement. Official public
+documentation makes Sportradar only the conditional candidate to be tested; it does not prove that
+Sportradar supplies any of those requirements to ALARIUM.
+
+Sportradar cannot satisfy either independent price-source role. The Odds API and SportsDataIO
+remain the conditional independent price-source candidates. A price-provider status, score, or
+result cannot automatically settle an event.
+
 These are source-role selections only. No provider has passed implementation authorization.
 Public documentation does not replace subscription review, licensed sample access, technical
 validation, threat modeling, or separate implementation approval.
@@ -29,7 +50,7 @@ or a separately approved legal and licensing determination.
 
 ## 2. Evidence classifications
 
-This audit uses four evidence classifications:
+The Stage 5 audit uses four broad review labels:
 
 - **Verified:** Supported by reviewed official public provider documentation.
 - **Sample validation required:** Must be established from authorized licensed responses or an
@@ -42,13 +63,30 @@ This audit uses four evidence classifications:
 A public schema name or marketing statement is not proof that a specific account, plan, endpoint,
 season, sportsbook, timestamp, or historical interval is available.
 
+Stage 6B applies the evidence classes from the general provider-preflight policy: official public
+evidence, confidential commercial evidence, raw licensed technical evidence, sanitized evidence
+summaries, credential and security material, and hand-authored synthetic fixtures. Official
+public evidence may establish only a narrow public candidate capability. Account, subscription,
+entitlement, permitted use, retention, and other licensed rights require current confidential
+commercial evidence. Exact endpoint behavior, payloads, fields, identifiers, timestamps,
+corrections, and historical coverage require separately authorized raw licensed technical
+evidence. Adapter compatibility remains an implementation blocker until a separate implementation
+authorization.
+
+Stage 6B uses the planning dispositions `passed`, `failed`, `open`, `expired`, and
+`not applicable`. The committed Stage 6A safe-summary schema permits only `passed`, `failed`,
+`open`, and `not applicable`, with expiration or revalidation date as a separate field. Until the
+general policy is separately changed, expired evidence fails closed and must be committed as
+`open`, stating narrowly that the prior evidence expired. No provider-specific row in this audit
+is `passed`.
+
 ## 3. Provider-role matrix
 
-| Role | Conditional provider | Publicly documented basis | Stage 5 disposition |
+| Role | Conditional provider | Publicly documented basis | Current disposition |
 | --- | --- | --- | --- |
 | Price source A | The Odds API | NBA sport key, head-to-head market family, bookmaker prices, and paid historical snapshots | Selected for preflight; blocked from implementation |
 | Price source B | SportsDataIO Betting Odds API and historical odds | Authenticated betting products, sportsbook and moneyline schema elements, and historical infrastructure | Selected for preflight; blocked from implementation |
-| Authoritative event and outcome | Sportradar NBA API v8 | NBA schedules, game identifiers, league reference IDs, season metadata, tournament indicators, statuses, and scores | Selected for preflight; blocked from implementation |
+| Authoritative event and outcome | Sportradar NBA API v8 | Public documentation identifies candidate schedules, game identifiers, league reference IDs, season metadata, tournament indicators, statuses, and scores | Stage 6B authorization package defined; active preflight not authorized; all provider gates open |
 | Direct NBA.com use | None | Published use restrictions create unresolved legal and licensing risk | Not selected; direct automation and scraping blocked |
 
 ## 4. Contract-capability matrix
@@ -224,19 +262,33 @@ timestamp, rules, coverage, identity, licensing, security, and separate approval
 
 ## 7. Sportradar NBA API v8 capability audit
 
-### 7.1 Verified from official public documentation
+### 7.1 Official-public candidate capabilities
 
-- Sportradar states that it is the official data provider of NBA statistics.
-- NBA API v8 access is authenticated.
-- NBA feeds document schedules, game records, Sportradar GUIDs, league reference game identifiers,
-  teams, scheduled times, season types, tournament indicators, game statuses, and scores.
-- The documented game record distinguishes the Sportradar GUID from a league reference identifier.
-- The schedule schema documents an in-season-tournament indicator.
-- Documented season metadata distinguishes regular-season and tournament-related classifications.
-- Documented game statuses include terminal and abnormal states.
-- Sportradar documentation distinguishes a completed game from a closed game whose statistics have
-  been validated.
-- Provider timestamps are documented in UTC or ISO-8601 contexts.
+The official-public Sportradar review was revalidated on 2026-07-21. The reviewed categories were
+the NBA API v8 overview, NBA API basics, Schedule reference, Game Summary reference, Daily Change
+Log reference, NBA FAQ, Schedules guide, tournament or playoffs guide, historical-data guide,
+ID-handling guide, and public master terms.
+
+Those sources identify only candidate capabilities:
+
+- The NBA API v8 public material describes authenticated access and candidate schedules, game
+  summaries, change logs, game and team identifiers, league reference identifiers, scheduled
+  times, season metadata, tournament indicators, statuses, scores, and timestamps.
+- The public game material distinguishes the Sportradar GUID from a candidate league reference.
+- The public schedule material describes a candidate `inseason_tournament` field and REG and IST
+  season concepts.
+- The public status guidance distinguishes `complete` from the candidate `closed` state whose
+  statistics have been validated.
+- The public Daily Change Log material describes candidate changed-resource identifiers,
+  `last_modified`, cache guidance, and a 05:00:00–04:59:59 UTC log day.
+- Public terms identify restrictions and questions about credentials, confidentiality,
+  betting-related use, termination, and deletion.
+
+Public evidence does not prove account availability, product or endpoint entitlement, exact
+payload behavior, field presence in an entitled response, historical completeness, canonical-ID
+suitability, betting-related use rights, storage or retention rights, quota, correction
+completeness, or adapter compatibility. Those facts require confidential commercial evidence,
+authorized licensed-response validation, or later implementation review as applicable.
 
 ### 7.2 Candidate canonical identity
 
@@ -325,6 +377,305 @@ Any unresolved item above blocks a Sportradar adapter. Authentication, canonical
 semantics, final-status normalization, correction handling, timestamps, persistence rights,
 betting-analytics rights, credential design, threat review, and separate implementation approval
 must all pass before coding.
+
+### 7.7 Stage 6B planning boundary and candidate endpoints
+
+ADR-0009 and the normative Sportradar plan define an authorization package only. Planning controls
+may be recorded as defined, but active provider preflight has not begun. No account, subscription,
+trial, terms acceptance, entitlement, credential, request, response, confidential evidence, or
+provider-specific validation exists.
+
+The minimum candidate NBA API v8 endpoint scope is exactly:
+
+1. **Season Schedule**
+   `/nba/{access_level}/v8/{language_code}/games/{season_year}/{season_type}/schedule.{format}`
+2. **Game Summary**
+   `/nba/{access_level}/v8/{language_code}/games/{game_id}/summary.{format}`
+3. **Daily Change Log**
+   `/nba/{access_level}/v8/{language_code}/league/{year}/{month}/{day}/changes.{format}`
+
+The candidate future language is `en`, the candidate format is `json`, and the access level is
+unresolved. Endpoint availability, product inclusion, entitlement, authentication behavior,
+response behavior, field presence, and historical coverage remain `open`. This audit selects no
+account tier or access level and contains no API host, credential parameter, authorization value,
+or executable request.
+
+### 7.8 Stage 6B contract-evidence requirements
+
+The provider-neutral contracts remain unchanged. The following table records candidate evidence
+questions, not successful mappings.
+
+| `SourceEvent` field | Candidate evidence question | Current disposition |
+| --- | --- | --- |
+| `source_id` | How a later adapter would preserve an ALARIUM-owned source label and provenance. | `not applicable` to the raw provider schema; implementation `open` |
+| `provider_event_id` | Whether the candidate game GUID is non-empty, unique, and stable across Schedule, Summary, replay, reschedule, and correction. | `open` |
+| `canonical_event_id` | Whether the candidate league reference is the official NBA game identifier, stable and unique, consistent across endpoints, and licensed for retention. | `open` |
+| `league` | Whether every selected record represents the intended NBA competition. | `open` |
+| `season_type` | Whether REG evidence can be normalized reliably to `regular_season`. | `open` |
+| `is_nba_cup` | Whether `inseason_tournament` and IST membership completely and consistently exclude Cup-related games. | `open` |
+| `event_status` | Whether `scheduled` can satisfy the scheduled-only `SourceEventStatus.SCHEDULED` requirement. | `open` |
+| `home_team_id` | Whether the candidate official home-team identity is non-empty, stable, and consistent across endpoints. | `open` |
+| `away_team_id` | Whether the candidate official away-team identity is non-empty, distinct, stable, and consistent across endpoints. | `open` |
+| `scheduled_start_at` | Whether the candidate schedule time has proven meaning, timezone, precision, revision behavior, and cross-endpoint consistency. | `open` |
+| `observed_at` | Which source timestamp, if any, describes the exact schedule observation with sufficient meaning, ordering, and precision. | `open`; no public field accepted |
+| `received_at` | How a later client would capture local first receipt in UTC and preserve ordering. | `not applicable` to the raw provider schema; implementation `open` |
+
+| `OfficialGameOutcome` field | Candidate evidence question | Current disposition |
+| --- | --- | --- |
+| `source_id` | How a later adapter would preserve an ALARIUM-owned authoritative-source label and provenance. | `not applicable` to the raw provider schema; implementation `open` |
+| `canonical_event_id` | Whether the Summary league reference is the validated canonical game and agrees exactly with Schedule. | `open` |
+| `status` | Whether `closed` can map to `OfficialGameStatus.FINAL` and how every terminal or exceptional state must be handled. | `open` |
+| `home_team_id` | Whether official home-team identity and role agree with Schedule. | `open` |
+| `away_team_id` | Whether official away-team identity, role, and distinctness agree with Schedule. | `open` |
+| `home_score` | Whether the candidate home score is the non-negative official full-game score after all required overtime. | `open` |
+| `away_score` | Whether the candidate away score is the non-negative official full-game score after all required overtime. | `open` |
+| `winner_team_id` | Whether the unique higher-scoring participating team agrees with official outcome evidence. | `open` |
+| `observed_at` | Which timestamp describes the exact authoritative outcome version and correction order. | `open`; no public field accepted |
+| `received_at` | How a later client would capture local first receipt in UTC and preserve ordering. | `not applicable` to the raw provider schema; implementation `open` |
+| `material_correction` | Whether append-only evidence can detect, link, timestamp, and classify a material correction. | `open` |
+
+Missing or conflicting evidence must retain the existing rejection or manual-review distinctions,
+including `UNVERIFIED_EVENT_ID`, `AMBIGUOUS_EVENT_MATCH`, `INELIGIBLE_SEASON_TYPE`,
+`INELIGIBLE_NBA_CUP_EVENT`, `INVALID_OUTCOME_SET`, `ABNORMAL_OFFICIAL_STATUS`,
+`MATERIAL_OFFICIAL_CORRECTION`, and `MANUAL_REVIEW_REQUIRED`. No provider field currently maps
+successfully into either contract.
+
+### 7.9 Canonical game and team identity requirements
+
+Future authorized validation must test:
+
+- A non-empty Sportradar game GUID and non-empty league reference for every selected game.
+- GUID-to-reference consistency and reference-to-GUID consistency.
+- League-reference uniqueness across all six planned schedules, except an exact REG and IST
+  duplicate appearance of the same logical game.
+- GUID, reference, participant, season, and scheduled-time consistency between Schedule and Game
+  Summary.
+- Identity consistency across duplicate REG and IST appearances and across 2023, 2024, and 2025.
+- Home and away team identities that are present, distinct, stable, and consistent across
+  endpoints.
+- Behavior under postponement, reschedule, relocation, replacement ID, participant correction,
+  and other schedule correction.
+- Written rights to retain the league reference as ALARIUM's canonical identifier and the
+  provider GUIDs as aliases.
+
+The league reference is only the candidate canonical key. The Sportradar GUID remains a provider
+alias. Names, abbreviations, cities, or approximate times cannot establish identity. Fuzzy or
+approximate mapping may assist manual investigation but may never be accepted automatically.
+Missing, conflicting, unstable, or many-to-one identity evidence blocks implementation.
+
+### 7.10 Regular Season and NBA Cup requirements
+
+Season type alone is insufficient. A future candidate V1 event must have all of:
+
+- Membership in the corresponding REG schedule.
+- `inseason_tournament=false`.
+- Absence from the corresponding IST set.
+- Valid official game identity.
+- Valid home and away participant identity.
+- A valid scheduled time consistent across the relevant evidence.
+
+A game is Cup-related when `inseason_tournament=true` or it appears in the corresponding IST
+schedule. Cup-related games remain excluded from V1 even when they count in NBA Regular Season
+standings or also appear in REG. Group play, knockout overlap, and the Cup championship's special
+schedule treatment require explicit validation. Missing or conflicting flag, schedule,
+participant, identity, or timing evidence fails closed. No Regular Season or Cup-classification
+gate has passed.
+
+### 7.11 Status, finality, score, and exceptional-state requirements
+
+Candidate status treatment remains fail-closed:
+
+| Candidate state | Stage 6B planning treatment | Current disposition |
+| --- | --- | --- |
+| `scheduled` | Only a candidate for `SourceEventStatus.SCHEDULED`; exact timing and lifecycle semantics require evidence. | `open` |
+| `created` | Not accepted for the scheduled-only event contract or outcome finality. | `open`; manual review |
+| `inprogress` | Never a scheduled event observation or automatic final. | `open`; reject for current operations |
+| `halftime` | Never an automatic final. | `open`; reject for current operations |
+| `complete` | Must not automatically become final. | `open`; quarantine |
+| `closed` | Only a candidate for `OfficialGameStatus.FINAL`. | `open` |
+| `postponed` | Requires explicit continuity, replacement-ID, and schedule evidence. | `open`; manual review |
+| `cancelled` | Requires exact terminal meaning and contract treatment. | `open`; manual review |
+| `delayed` | Has no automatic mapping. | `open`; manual review |
+| `time-tbd` | Cannot satisfy accepted schedule timing until later evidence resolves it. | `open`; reject or manual review |
+| `if-necessary` | Is not accepted automatically. | `open`; reject or manual review |
+| `unnecessary` | Is not an eligible played outcome. | `open`; manual review |
+| suspended | Requires an exact provider representation and accepted result policy. | `open`; `ABNORMAL_OFFICIAL_STATUS` and manual review |
+| forfeit | Requires official status, scores, winner, and settlement implications. | `open`; manual review |
+| abandoned | Requires official terminal meaning and contract treatment. | `open`; manual review |
+| no contest | Requires official terminal meaning and contract treatment. | `open`; manual review |
+| corrected | Must preserve prior evidence and identify corrected fields, time, and materiality. | `open`; `MATERIAL_OFFICIAL_CORRECTION` and manual review |
+| Future, unknown, missing, or unsupported status | Fails closed and must not be inferred as a known status. | `open`; `ABNORMAL_OFFICIAL_STATUS` and manual review |
+
+`closed` alone is insufficient. Candidate finality additionally requires validated canonical
+identity, official home and away teams, official full-game scores after all required overtime, a
+unique winner consistent with those scores, V1 Regular Season and non-Cup classification, accepted
+observation and receipt timestamps, and absence of a material correction. Period totals, partial
+scores, a tie, participant conflict, overtime ambiguity, or later material correction blocks
+automatic resolution.
+
+### 7.12 Timestamp, correction, replay, and historical requirements
+
+Future evidence must record and evaluate separately, when present:
+
+- Local first-receipt time in UTC.
+- HTTP `Date`.
+- `ETag`.
+- `Last-Modified`.
+- `x-generated-date`.
+- `Cache-Control`, `Age`, and equivalent cache-age signals.
+- Daily Change Log `last_modified`.
+- Provider payload timestamps.
+- The assigned manifest slot.
+- An opaque raw-evidence reference.
+
+No public field has been accepted as `observed_at`. Daily Change Log `last_modified` does not by
+itself establish what changed, whether a correction was material, whether all changes are present,
+or whether the value describes the source observation required by ALARIUM.
+
+Future evidence must resolve timestamp meaning, timezone, precision, generation point, cache
+interaction, update ordering, correction ordering, replay behavior, duplicate behavior, whether
+repeated content would be byte-identical or semantically identical, ID stability, historical
+coverage, and missed-change recovery. Whether Daily Change Log is sufficient for correction
+discovery remains open. Another licensed product may be required, but none is selected or
+authorized. Prior observations and corrections must remain append-only and must not be overwritten
+by later evidence. The 24-slot manifest contains no repeated request, so replay and idempotency
+remain open after that manifest unless HQ separately approves another bounded plan.
+
+### 7.13 Commercial, storage, and licensed-rights gates
+
+Current written evidence remains required for:
+
+- NBA API v8 product, account, subscription, access-level, historical-season, and exact endpoint
+  entitlement.
+- Internal research, betting-related analytical use, and paper-only decision-support use.
+- Raw-response storage and normalized-record persistence.
+- Canonical-ID and provider-alias persistence.
+- Point-in-time event, outcome, timestamp, replay, and correction-history storage.
+- Retention duration, archival, backup, deletion, cryptographic erasure, and destruction
+  certification.
+- Derived-data creation and retention, including model-input and model-output treatment.
+- Internal and external display, attribution, redistribution, and support disclosure.
+- Schema and future fixture rights.
+- Development, CI, and paper-environment use.
+- Post-termination access, retention, deletion, and certification obligations.
+
+Public terms identify restrictions and questions only. They do not grant ALARIUM entitlement,
+authorization, retention rights, betting-related rights, or any other licensed use. Every item in
+this section remains `open` and blocks the affected acquisition, use, or implementation.
+
+### 7.14 Quota, retry, outage, and recovery gates
+
+Future confidential commercial and licensed technical evidence must establish the exact account
+quota, quota window, QPS, endpoint-specific limits, shared-product or shared-account limits, burst
+behavior, response-header meaning, overage behavior, `429` semantics, reset behavior, permitted
+and prohibited retries, timeout requirements, backoff, jitter, outage signaling, service-status
+reporting, service level and exclusions, recovery, backfill, and correction recovery after missed
+intervals. No provider-specific quota or rate is currently known.
+
+Stage 6B planning controls are:
+
+- Concurrency exactly one.
+- Retry budget zero.
+- Every attempted request consumes its assigned manifest slot regardless of result.
+- No substitute or exploratory request.
+- No interactive-console request.
+- No SDK retry and no hidden HTTP-client retry.
+- A prerequisite, authentication, authorization, redirect, rate-limit, server, timeout,
+  malformed-response, logging, workspace, quota, rights, or incident failure stops all dependent
+  slots.
+
+### 7.15 Exact finite future request manifest
+
+The Stage 6B plan defines exactly 24 candidate slots. This manifest is not authorized for
+execution during Stage 6B.
+
+| Schedule slot | Assignment |
+| --- | --- |
+| `SCH-01` | 2023 `REG` |
+| `SCH-02` | 2023 `IST` |
+| `SCH-03` | 2024 `REG` |
+| `SCH-04` | 2024 `IST` |
+| `SCH-05` | 2025 `REG` |
+| `SCH-06` | 2025 `IST` |
+
+For each year, the deterministic **R pool** consists of distinct `closed` REG games with
+`inseason_tournament=false`, absent from IST, and with required league reference, Sportradar GUID,
+home team, away team, and scheduled-time fields present. The deterministic **C pool** consists of
+distinct `closed` games where `inseason_tournament=true` or the game appears in IST, with the same
+required identity, team, and scheduled-time fields present.
+
+Each pool is sorted by scheduled UTC, then league reference, then Sportradar GUID. The earliest and
+latest distinct members are selected. A pool with fewer than two qualifying games leaves its
+unused assigned slots unused; there is no replacement, fuzzy, nearest, or exploratory selection.
+
+| Game Summary slots | Deterministic assignments |
+| --- | --- |
+| `SUM-07` | 2023 R-earliest |
+| `SUM-08` | 2023 R-latest |
+| `SUM-09` | 2023 C-earliest |
+| `SUM-10` | 2023 C-latest |
+| `SUM-11` | 2024 R-earliest |
+| `SUM-12` | 2024 R-latest |
+| `SUM-13` | 2024 C-earliest |
+| `SUM-14` | 2024 C-latest |
+| `SUM-15` | 2025 R-earliest |
+| `SUM-16` | 2025 R-latest |
+| `SUM-17` | 2025 C-earliest |
+| `SUM-18` | 2025 C-latest |
+
+| Daily Change Log slots | Deterministic assignments |
+| --- | --- |
+| `DCL-19` | 2023 log day containing R-earliest |
+| `DCL-20` | 2023 log day containing C-earliest |
+| `DCL-21` | 2024 log day containing R-earliest |
+| `DCL-22` | 2024 log day containing C-earliest |
+| `DCL-23` | 2025 log day containing R-earliest |
+| `DCL-24` | 2025 log day containing C-earliest |
+
+The log-day selection uses the documented 05:00:00–04:59:59 UTC boundary. A missing source
+selection or duplicate derived log path leaves the assigned slot unused; the later duplicate slot
+is unused and no substitute date is allowed. The hard maximum is six Schedule requests, at most
+twelve Game Summary requests, at most six Daily Change Log requests, and at most 24 requests total,
+with concurrency one and retry budget zero.
+
+### 7.16 Stage 6B planning controls versus provider evidence
+
+Stage 6B may record the official-public source ledger, candidate endpoint scope, exact finite
+manifest, deterministic sample-selection rules, concurrency-one control, zero-retry control,
+entry, stop, and exit rules, and provider-specific evidence questions as **planning defined** or
+**authorization-package defined**. Those labels describe documents, not provider facts.
+
+Account, subscription, trial, entitlement, permitted use, credential, endpoint availability,
+payload, canonical identity, team identity, REG classification, Cup classification, finality,
+exceptional states, scores, overtime, corrections, timestamps, historical coverage, quota, rate
+limits, retry behavior, outage behavior, storage and retention rights, backup, archival, deletion,
+derived data, display, redistribution, post-termination handling, threat and dependency review,
+fixture approval, and adapter authorization are all `open`, blocking, and unexercised.
+
+### 7.17 Explicit Stage 6B exclusions
+
+This audit update does not create, perform, access, obtain, test, validate, implement, or
+authorize:
+
+- Provider contact; an account or trial; terms acceptance; a subscription purchase; an
+  entitlement; a credential; a secret-store entry; or authentication.
+- An API request, interactive-console request, licensed document, confidential commercial
+  evidence, sample, raw response, proprietary schema, or fixture.
+- Population of `run/provider_preflight/` or any other confidential-evidence workspace.
+- An SDK, HTTP client, parser, dependency, provider module, poller, scheduler, or ingestion path.
+- A source-contract, protocol, semantic, persistence, database, event-matching, reconciliation,
+  adapter, or price-provider change.
+- A runtime change, paper-execution expansion, model or strategy work, real-money behavior, or live
+  execution.
+- Execution of any candidate endpoint or any slot in the 24-slot future manifest.
+
+### 7.18 Current Stage 6B conclusion
+
+- Sportradar remains a conditional source-role candidate.
+- Sportradar remains unauthorized.
+- Sportradar has not entered or passed active preflight.
+- Every provider-specific commercial and licensed gate remains open.
+- No provider interaction occurred.
 
 ## 8. Source-independence policy
 
@@ -476,29 +827,42 @@ Listing a gate does not satisfy it. A procedure-policy approval does not satisfy
 evidence. Every applicable provider gate remains fail-closed, and adapter implementation remains
 blocked until the required evidence and separate approval are recorded.
 
-| Gate | Required evidence | Stage 6A readiness status |
+| Gate | Required evidence | Current status |
 | --- | --- | --- |
+| Stage 6B official-public source ledger | Dated official-public categories and narrow limitations | Planning defined; not provider evidence |
+| Stage 6B candidate endpoint scope | Three path templates with unresolved access level | Authorization-package defined; availability and entitlement `open` |
+| Stage 6B finite request manifest | Exact `SCH-01`–`DCL-24` slots and deterministic selection | Authorization-package defined; execution prohibited |
+| Stage 6B execution boundaries | Concurrency one, zero retries, no substitutes, and dependent-slot stops | Planning defined; provider behavior `open` |
+| Stage 6B entry and exit rules | Provider-specific authorization, evidence, handling, stop, summary, and deletion requirements | Planning defined; every provider prerequisite `open` |
 | Approved subscription or trial access | Account and product entitlement for each selected role | Open; blocks implementation |
 | Credential-storage design outside Git | Managed outside-Git storage, least privilege, ephemeral injection, rotation, revocation, redaction, and incident-response design | Policy approved; provider-specific credential evidence open; blocks implementation |
 | Exact endpoint and payload evidence | Licensed request and response schemas for required operations | Open; blocks implementation |
 | Point-in-time timestamp semantics | Proven source observation time, receipt time, precision, and correction behavior | Open; blocks implementation |
 | Historical coverage and granularity | Required NBA dates, cadence, gaps, and replay behavior | Open; blocks implementation |
 | Canonical NBA game-ID mapping | Proven Sportradar league-reference semantics and deterministic price-source aliases | Open; blocks implementation |
+| Official team identity | Stable league references, provider aliases, home/away roles, and cross-endpoint agreement | Open; blocks implementation |
 | NBA Regular Season classification | Reliable season-type normalization | Open; blocks implementation |
 | NBA Cup classification | Reliable exclusion evidence for every accepted event | Open; blocks implementation |
+| Status and finality | Exact lifecycle evidence and accepted `closed` normalization | Open; blocks implementation |
+| Exceptional states | Exact representations and approved fail-closed or manual-review treatment | Open; blocks implementation |
+| Official scores, winner, and overtime | Full-game scores after all required overtime and a unique consistent winner | Open; blocks implementation |
+| Correction discovery | Proven complete discovery, ordering, materiality, and missed-interval recovery | Open; blocks implementation |
 | Full-game contract evidence | Provider and sportsbook rules establishing full-game scope | Open; blocks implementation |
 | Overtime contract evidence | Provider and sportsbook rules establishing all required overtime | Open; blocks implementation |
 | Bookmaker identity mapping | Canonical sportsbook registry and cross-provider alias evidence | Open; blocks implementation |
-| Rate limits and retry behavior | Contracted limits, headers, backoff, replay, and idempotency design | Open; blocks implementation |
-| Retention and persistence rights | Written internal storage, retention, archival, and deletion permissions | Open; blocks implementation |
-| Redistribution restrictions | Written limits for display, logs, tests, support, and derived data | Open; blocks implementation |
+| Quota and rate limits | Account quota, window, QPS, shared limits, headers, burst, overage, and reset evidence | Open; blocks active preflight |
+| Retry and outage behavior | Contracted retry, timeout, backoff, jitter, outage, recovery, replay, and idempotency evidence | Open; Stage 6B plan remains zero retry |
+| Retention and persistence rights | Written internal storage, retention, archival, backup, deletion, and cryptographic-erasure permissions | Open; blocks acquisition and implementation |
+| Derived data, display, and redistribution | Written limits for derived data, models, display, attribution, logs, tests, support, and redistribution | Open; blocks acquisition and use |
+| Post-termination handling | Written access cessation, retention, deletion, and destruction-certification duties | Open; blocks acquisition |
 | Synthetic fixture policy | Hand-authored, minimal, clearly synthetic, provider-neutral-by-default construction and review policy; licensed-response derivation prohibited | Policy approved; provider-specific schema-disclosure and fixture-rights evidence open; blocks implementation |
 | Raw-response handling policy | Authorization, access, encryption, retention-decision, backup, deletion, cryptographic-erasure, and disclosure policy | Policy approved; provider-specific rights and evidence open; not exercised; blocks implementation |
 | Threat-model and dependency review | General provider-preflight threat model and provider-specific implementation review requirements | Policy approved; provider-specific dependency and threat review open; blocks implementation |
 | Separate adapter approval | Explicitly approved implementation scope and changed paths | Open; blocks implementation |
 
-The four policy-approved rows record procedure readiness only. All provider-specific gates remain
-open and blocking, including:
+The policy-approved and planning-defined rows record procedures or document scope only. They do
+not record a provider fact or provider authorization. All provider-specific gates remain open,
+blocking, and unexercised, including:
 
 - Account activation, trial, subscription, and product entitlement.
 - Endpoint, payload, and authentication evidence.
@@ -512,6 +876,10 @@ open and blocking, including:
   display, deletion, and post-termination rights.
 - Provider-specific raw-response handling evidence and provider-specific dependency and threat
   review.
+- The account, subscription, trial, entitlement, permitted use, credential, endpoint availability,
+  payload, official game and team identity, classification, finality, exceptional state, score,
+  overtime, correction, timestamp, historical coverage, quota, rate-limit, retry, outage, storage,
+  backup, archival, deletion, derived-data, display, redistribution, and post-termination gates.
 - Separate adapter approval.
 
 Unknowns must remain blockers. Commercial access does not prove semantic compatibility. Technical
@@ -563,9 +931,9 @@ feasibility does not authorize implementation.
 - How will disagreements be quarantined without inventing thresholds?
 - How will outages, retries, replay, and partial historical gaps remain visible?
 
-## 15. Explicit Stage 5 exclusions
+## 15. Explicit Stage 5 and Stage 6B exclusions
 
-Stage 5 does not add or authorize:
+Stage 5 did not, and Stage 6B does not, add or authorize:
 
 - Provider Python modules.
 - Provider adapters.
@@ -595,8 +963,10 @@ The Stage 4 contracts and frozen NBA moneyline semantics remain unchanged.
 
 ## 16. Official evidence reviewed
 
-The following official public documentation was reviewed on 2026-07-14. These references establish
-only the limited public claims identified above.
+The price-provider and NBA.com public documentation below was reviewed on 2026-07-14. The
+Sportradar official-public categories were revalidated for Stage 6B on 2026-07-21. These references
+establish only the limited public candidate claims identified above; they do not establish
+commercial authorization or licensed response behavior.
 
 ### The Odds API
 
@@ -615,10 +985,16 @@ only the limited public claims identified above.
 ### Sportradar
 
 - <https://developer.sportradar.com/basketball/reference/nba-overview>
+- <https://developer.sportradar.com/basketball/docs/nba-ig-api-basics>
 - <https://developer.sportradar.com/basketball/reference/nba-schedule>
 - <https://developer.sportradar.com/basketball/reference/nba-game-summary>
+- <https://developer.sportradar.com/basketball/reference/nba-daily-change-log>
 - <https://developer.sportradar.com/basketball/reference/nba-faq>
-- <https://developer.sportradar.com/terms-and-conditions>
+- <https://developer.sportradar.com/basketball/docs/nba-ig-schedules>
+- <https://developer.sportradar.com/basketball/docs/nba-ig-playoffs>
+- <https://developer.sportradar.com/basketball/docs/nba-ig-historical-data>
+- <https://developer.sportradar.com/basketball/docs/nba-ig-id-handling>
+- <https://developer.sportradar.com/sportradar-updates/page/terms-and-conditions>
 
 ### NBA.com
 
