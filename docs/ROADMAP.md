@@ -62,6 +62,49 @@ historical-coverage, market-rules, sportsbook, rate-limit, retention, redistribu
 dependency, and adapter-approval gates remain open. Adapter implementation still requires
 separate HQ approval.
 
+- [x] Define the Sportradar NBA API v8 preflight authorization package.
+
+Stage 6B defines the provider-specific Sportradar NBA API v8 authorization package and documents
+why authoritative identity and outcome evidence must precede either price-source implementation.
+See [ADR-0009](adr/0009-sportradar-preflight-authorization-plan.md), the
+[Sportradar NBA API v8 preflight plan](sources/sportradar_nba_v8_preflight_plan.md), and the
+[NBA V1 source audit](sources/nba_v1_source_audit.md).
+
+The package defines the official-public evidence ledger; the three minimum candidate endpoints,
+Season Schedule, Game Summary, and Daily Change Log; and field-to-contract evidence requirements
+for `SourceEvent` and `OfficialGameOutcome`. It defines future validation requirements for the
+candidate league-reference game identity, team identity, NBA Regular Season eligibility, NBA Cup
+exclusion, schedule continuity, status and finality, exceptional states, scores, winner, overtime,
+timestamps, correction detection, replay and historical consistency, quota, retry, outage,
+recovery behavior, and commercial and licensed rights.
+
+The exact finite future request manifest contains exactly 24 numbered slots and caps any later
+separately authorized run at 24 requests: six Schedule requests, at most twelve Game Summary
+requests, and at most six Daily Change Log requests. Its planning controls require concurrency
+one, retry budget zero, no substitute or exploratory requests, and fail-closed provider-specific
+entry, stop, and exit handling.
+
+Completing this roadmap item means only that the authorization package and future evidence
+protocol are documented. Public documentation establishes candidate capabilities only. No
+endpoint availability or response behavior has been validated for ALARIUM.
+
+Stage 6B does not create, perform, establish, obtain, validate, implement, or authorize provider
+contact; an account; a trial; terms acceptance; a subscription; an entitlement; a credential; a
+secret-store entry; authentication; a provider request; interactive-console use; licensed
+documentation access; confidential commercial evidence; a sample; a raw response; proprietary
+schema content; a fixture; an SDK; an HTTP client; a parser; a dependency; a provider module; a
+source-contract change; a market-semantic change; a persistence or database change; event
+matching; reconciliation; an adapter; price-provider work; runtime behavior; paper-execution
+expansion; real-money behavior; or live behavior.
+
+No provider-specific commercial or licensed evidence gate passed. All provider-specific gates
+remain open, blocking, and unexercised. Sportradar remains a conditional authoritative event and
+outcome source candidate and cannot satisfy either independent price-source role. Sportradar
+remains unauthorized and has not entered or passed active preflight. The 24-slot request manifest
+is not authorized for execution. Separate HQ approval remains required before active provider
+preflight, and a later separate adapter authorization remains required before implementation.
+Execution remains paper-only, and `ALARIUM_LIVE_ENABLED=false`.
+
 - [ ] Implement two independent price sources.
 - [ ] Build canonical event matching and rules reconciliation.
 - [ ] Establish the de-vigged market baseline.
