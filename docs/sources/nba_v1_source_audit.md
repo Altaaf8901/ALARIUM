@@ -436,32 +436,50 @@ Stage 5 deliberately establishes no numerical definition of “material” disag
 
 ## 12. Credential and raw-payload policy
 
-Stage 5 adds no credential, environment variable, HTTP client, or SDK.
+Stage 6A defines provider-preflight readiness procedures only. The general procedure policy in
+[ADR-0008](../adr/0008-provider-preflight-readiness.md) and the
+[provider-preflight policy](provider_preflight_policy.md) is approved, but provider-specific
+evidence remains open and adapter implementation remains blocked. No selected provider has passed
+provider preflight.
 
-Before implementation:
+Stage 6A activated no provider account; obtained no trial, subscription, or product entitlement;
+created no credential or provider secret-store entry; made no provider request; acquired no
+licensed response; created no fixture; and introduced no SDK, HTTP client, provider module,
+parser, network dependency, other implementation dependency, or adapter.
 
-- Credential storage must be designed outside Git.
-- Credentials must be scoped to the minimum required products and environments.
-- Logs and error reports must redact credentials, signed URLs, and authorization headers.
-- Rotation, revocation, local development, CI, and incident-response behavior must be documented.
-- Raw licensed responses must not be committed to Git.
-- Full raw responses must not be copied into issues, pull requests, test output, or documentation.
-- Exact transient-storage, encryption, access-control, retention, backup, and deletion behavior
-  must follow the approved provider license.
-- Synthetic fixtures must be hand-authored, minimal, non-identifying, and structurally
-  representative rather than copied from licensed responses.
-- The synthetic-fixture policy requires separate review before fixtures are added.
-- Production-like paper ingestion must not begin until raw-response handling is approved.
+The approved general policy establishes:
+
+- Managed credential storage outside Git, least-privilege scoping, ephemeral injection, rotation,
+  revocation, redaction, and incident response. No credential exists, and no provider secret-store
+  entry was created or tested. Provider-specific credential issuance, product and environment
+  scope, injection, rotation exercise, and revocation exercise remain open.
+- Hand-authored, minimal, clearly synthetic fixtures that are provider-neutral by default, with
+  review that prohibits fixtures derived from licensed responses. No fixture was created.
+  Provider-specific schema-disclosure and fixture rights remain unconfirmed, and any
+  provider-specific fixture requires separate adapter-phase approval.
+- Raw-response authorization, access, encryption, retention-decision, backup, deletion,
+  cryptographic-erasure, and disclosure controls. No raw response was requested or acquired.
+  Provider-specific storage, retention, archival, backup, derived-data, redistribution, deletion,
+  and post-termination rights remain open, and secure-workspace readiness has not been exercised
+  with provider evidence.
+- A general provider-preflight readiness threat model. No implementation dependency was
+  introduced. Provider-specific authentication, network, rate-limit, retry, SDK or HTTP
+  dependency, parser, logging, supply-chain, failure-boundary, and adapter threat review remains
+  open.
+
+Each policy area remains a fail-closed adapter blocker until its provider-specific evidence and
+separate adapter approval are complete.
 
 ## 13. Adapter authorization checklist
 
-Listing a gate does not satisfy it. Every applicable gate remains fail-closed until evidence is
-recorded.
+Listing a gate does not satisfy it. A procedure-policy approval does not satisfy provider-specific
+evidence. Every applicable provider gate remains fail-closed, and adapter implementation remains
+blocked until the required evidence and separate approval are recorded.
 
-| Gate | Required evidence | Stage 5 status |
+| Gate | Required evidence | Stage 6A readiness status |
 | --- | --- | --- |
 | Approved subscription or trial access | Account and product entitlement for each selected role | Open; blocks implementation |
-| Credential-storage design outside Git | Approved storage, rotation, redaction, and revocation design | Open; blocks implementation |
+| Credential-storage design outside Git | Managed outside-Git storage, least privilege, ephemeral injection, rotation, revocation, redaction, and incident-response design | Policy approved; provider-specific credential evidence open; blocks implementation |
 | Exact endpoint and payload evidence | Licensed request and response schemas for required operations | Open; blocks implementation |
 | Point-in-time timestamp semantics | Proven source observation time, receipt time, precision, and correction behavior | Open; blocks implementation |
 | Historical coverage and granularity | Required NBA dates, cadence, gaps, and replay behavior | Open; blocks implementation |
@@ -474,13 +492,30 @@ recorded.
 | Rate limits and retry behavior | Contracted limits, headers, backoff, replay, and idempotency design | Open; blocks implementation |
 | Retention and persistence rights | Written internal storage, retention, archival, and deletion permissions | Open; blocks implementation |
 | Redistribution restrictions | Written limits for display, logs, tests, support, and derived data | Open; blocks implementation |
-| Synthetic fixture policy | Approved non-licensed fixture construction and review process | Open; blocks implementation |
-| Raw-response handling policy | Approved transient storage, encryption, access, retention, and deletion design | Partially defined; blocks implementation |
-| Threat-model and dependency review | Reviewed network, secret, supply-chain, logging, and failure boundaries | Open; blocks implementation |
+| Synthetic fixture policy | Hand-authored, minimal, clearly synthetic, provider-neutral-by-default construction and review policy; licensed-response derivation prohibited | Policy approved; provider-specific schema-disclosure and fixture-rights evidence open; blocks implementation |
+| Raw-response handling policy | Authorization, access, encryption, retention-decision, backup, deletion, cryptographic-erasure, and disclosure policy | Policy approved; provider-specific rights and evidence open; not exercised; blocks implementation |
+| Threat-model and dependency review | General provider-preflight threat model and provider-specific implementation review requirements | Policy approved; provider-specific dependency and threat review open; blocks implementation |
 | Separate adapter approval | Explicitly approved implementation scope and changed paths | Open; blocks implementation |
 
-Unknowns must remain blockers. Technical feasibility does not imply commercial authorization, and
-commercial access does not imply semantic compatibility.
+The four policy-approved rows record procedure readiness only. All provider-specific gates remain
+open and blocking, including:
+
+- Account activation, trial, subscription, and product entitlement.
+- Endpoint, payload, and authentication evidence.
+- Timestamp semantics; historical coverage, cadence, gaps, replay, and corrections.
+- Canonical NBA identity and provider aliases; NBA Regular Season classification; and NBA Cup
+  exclusion.
+- Full-game, overtime, and exceptional-status rules.
+- Sportsbook identity, cross-provider aliases, and duplicate-underlying-source handling.
+- Rate limits, retries, backoff, outages, replay, and idempotency.
+- Provider-specific persistence, retention, archival, backup, derived-data, redistribution,
+  display, deletion, and post-termination rights.
+- Provider-specific raw-response handling evidence and provider-specific dependency and threat
+  review.
+- Separate adapter approval.
+
+Unknowns must remain blockers. Commercial access does not prove semantic compatibility. Technical
+feasibility does not authorize implementation.
 
 ## 14. Explicit unresolved questions
 

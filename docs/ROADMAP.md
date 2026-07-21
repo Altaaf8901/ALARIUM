@@ -44,6 +44,24 @@ identifier as the candidate canonical event key. See
 This checkpoint does not authorize provider implementation. Licensing, sample-access, identity,
 rules, timestamp, retention, security, and separate adapter-approval gates remain open.
 
+- [x] Define provider-preflight security, confidential-evidence, raw-response, and synthetic-fixture policy.
+
+Stage 6A closes general procedure-readiness controls only. See
+[ADR-0008](adr/0008-provider-preflight-readiness.md), the
+[provider-preflight policy](sources/provider_preflight_policy.md), and the
+[NBA V1 source audit](sources/nba_v1_source_audit.md).
+
+No provider account was activated; no trial, subscription, or product entitlement was obtained;
+no credential or secret-store entry was created; no API request was made; no licensed sample or
+raw response was acquired; and no fixture, SDK, HTTP client, provider module, parser, dependency,
+adapter, persistence path, or runtime behavior was introduced.
+
+The Odds API, SportsDataIO, and Sportradar remain conditional source-role selections only. No
+provider has passed preflight. Provider-specific commercial, payload, identity, timestamp,
+historical-coverage, market-rules, sportsbook, rate-limit, retention, redistribution, security,
+dependency, and adapter-approval gates remain open. Adapter implementation still requires
+separate HQ approval.
+
 - [ ] Implement two independent price sources.
 - [ ] Build canonical event matching and rules reconciliation.
 - [ ] Establish the de-vigged market baseline.
