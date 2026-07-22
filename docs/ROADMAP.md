@@ -105,6 +105,92 @@ is not authorized for execution. Separate HQ approval remains required before ac
 preflight, and a later separate adapter authorization remains required before implementation.
 Execution remains paper-only, and `ALARIUM_LIVE_ENABLED=false`.
 
+- [x] Define The Odds API v4 Price-Source A preflight authorization package.
+
+Stage 6C defines The Odds API v4 Price Source A preflight authorization package. Its controlling
+documents are [ADR-0010](adr/0010-the-odds-api-preflight-authorization-plan.md), the
+[The Odds API v4 preflight plan](sources/the_odds_api_v4_preflight_plan.md), and the updated
+[NBA V1 source audit](sources/nba_v1_source_audit.md).
+
+The Odds API remains only the conditional Price Source A candidate. SportsDataIO remains the
+conditional independent Price Source B candidate, and Sportradar remains the conditional
+authoritative event and outcome candidate. A price-provider status, score, or result cannot
+settle an event. The same underlying sportsbook carried by both price aggregators cannot be
+counted twice as independent source evidence. The provider-neutral contracts and frozen NBA
+Regular Season full-game moneyline semantics remain unchanged.
+
+The package documents planning controls for the bounded Price Source A role; official-public
+evidence and its limitations; commercial and licensed-rights prerequisites; and evidence
+requirements for `SourceEvent`, `SourceMoneylineSnapshot`, `SourceMoneylineOutcome`, and
+`SourceMoneylineObservation` coherence. It covers canonical event association; provider event,
+market, bookmaker, source, and outcome identifiers; exactly-two-outcome and same-context
+validation; full-game and all-required-overtime validation; and strict pre-event and
+event-start-boundary validation.
+
+It also defines timestamp and observation lineage; historical snapshots, replay, gaps, stale and
+partial updates, and corrections; canonical sportsbook identity and cross-provider
+duplicate-underlying-source handling; price-format and conversion evidence; quota, rate-limit,
+retry, outage, and recovery controls; storage, retention, archival, backup, deletion, derived-data,
+display, redistribution, and post-termination questions; provider-preflight entry, stop, and exit
+boundaries; and the separate adapter-implementation boundary.
+
+Official unauthenticated public documentation establishes candidate capabilities only, including
+`basketball_nba`, `h2h`, current and historical event and odds endpoint classes,
+sportsbook-specific prices, point-in-time historical snapshot navigation, provider identifier
+candidates, quota headers and candidate formulas, and public rate-limit and error guidance. It
+does not prove an ALARIUM account, subscription, entitlement, endpoint access, actual response
+behavior, field presence, stable identifiers, historical completeness, canonical NBA identity,
+Regular Season classification, NBA Cup exclusion, full-game scope, overtime inclusion,
+exactly-two-outcome atomicity, an accepted `observed_at`, sportsbook-specific rules, storage or
+persistence rights, derived-data rights, display or redistribution rights, or adapter
+compatibility. No public timestamp is accepted as `observed_at`, and no provider-specific The
+Odds API gate passed.
+
+The exact future manifest contains 24 numbered candidate slots: three current slots, three
+historical event-discovery slots, and eighteen historical odds-validation slots. It fixes sport to
+`basketball_nba`, market to `h2h`, timestamps to ISO, and odds to decimal; requires an exact
+HQ-approved allowlist of one to three bookmaker keys; and permits optional source identifiers only
+after entitlement and separate approval. It prohibits a regions fallback, market expansion,
+endpoint substitution, and exploratory requests. Concurrency is exactly one, provider retry
+budget is zero, blocked or unused slots remain unused, and Slot 12 is an intentional replay
+experiment rather than a retry. The manifest remains unauthorized for execution.
+
+The conditional public-candidate maximum is 185 usage credits: zero for current event discovery,
+two for two current odds requests, three for three historical event-discovery requests, 30 for
+three historical sport-odds requests, and 150 for fifteen historical single-event odds requests.
+The value is not entitlement evidence, an account allowance, a quota reservation, a charging
+guarantee, authorization to spend credits, or execution authorization. Account-specific quota and
+charging behavior remain open.
+
+Every provider-specific The Odds API gate remains open, including account, plan, subscription,
+entitlement, permitted use, credentials, endpoint access, parameters, payloads, field presence,
+canonical and participant identity, season and Cup classification, event status, market identity,
+sportsbook identity, outcome identity, optional source IDs, exactly-two-outcome atomicity,
+full-game scope, overtime, rules, pre-event status, timestamps, historical coverage, replay, gaps,
+stale or partial updates, corrections, sportsbook deduplication, price semantics, quota, rate
+limits, retry rules, outage behavior, recovery, storage, retention, archival, backup, deletion,
+derived data, model use, display, redistribution, post-termination handling, workspace and
+credential security, fixture approval, dependency review, and adapter authorization.
+
+The Odds API remains unauthorized and has not entered or passed active preflight. Its manifest
+remains unauthorized; provider concurrency remains one and provider retry budget remains zero.
+Sportradar remains unauthorized and its manifest remains unexecuted. SportsDataIO has not entered
+active preflight. No adapter is authorized.
+
+Stage 6C did not create, perform, obtain, validate, implement, or authorize provider contact;
+account creation or trial access; terms acceptance; a subscription or entitlement; a credential
+or secret-store entry; authentication; a provider request or interactive-console use; licensed or
+confidential documentation; confidential commercial evidence; a sample, response, payload, or
+proprietary schema; confidential workspace content; a fixture; an SDK, HTTP client, parser,
+dependency, or provider module; a source-contract or market-semantic change; persistence or
+database behavior; event matching or reconciliation; an adapter; price-source implementation;
+Sportradar manifest execution; SportsDataIO implementation; paper-execution expansion; or
+real-money or live behavior.
+
+Execution remains paper-only, and `ALARIUM_LIVE_ENABLED=false`. Separate HQ approval is required
+before active provider preflight, and another later separate approval is required before adapter
+implementation.
+
 - [ ] Implement two independent price sources.
 - [ ] Build canonical event matching and rules reconciliation.
 - [ ] Establish the de-vigged market baseline.
