@@ -1,7 +1,7 @@
 # NBA V1 source-role audit
 
 - **Status:** Conditional source-role selection
-- **Date:** 2026-07-21
+- **Date:** 2026-07-22
 - **Source-role decision:** [ADR-0007](../adr/0007-select-v1-source-roles.md)
 - **General preflight decision:**
   [ADR-0008](../adr/0008-provider-preflight-readiness.md)
@@ -9,6 +9,10 @@
   [ADR-0009](../adr/0009-sportradar-preflight-authorization-plan.md)
 - **Sportradar normative plan:**
   [Sportradar NBA API v8 preflight plan](sportradar_nba_v8_preflight_plan.md)
+- **The Odds API planning decision:**
+  [ADR-0010](../adr/0010-the-odds-api-preflight-authorization-plan.md)
+- **The Odds API normative plan:**
+  [The Odds API v4 preflight plan](the_odds_api_v4_preflight_plan.md)
 - **Normative market specification:**
   [NBA Regular Season full-game moneyline](../markets/nba_regular_season_moneyline.md)
 - **Normalized contract reference:** [Data contracts](../DATA_CONTRACTS.md)
@@ -28,6 +32,17 @@ Stage 6B defines the Sportradar NBA API v8 preflight authorization package in AD
 normative provider plan. It establishes planning controls only. Active provider preflight has not
 begun, and no provider-specific evidence gate has passed.
 
+Stage 6C defines The Odds API v4 Price Source A preflight authorization package in ADR-0010 and the
+normative provider plan. The package establishes planning controls only. Active The Odds API
+preflight has not begun, no provider-specific The Odds API gate has passed, and The Odds API
+remains unauthorized and has not entered or passed active preflight.
+
+The exact Stage 6C future manifest contains 24 candidate slots, remains unauthorized, requires
+concurrency one, and has provider retry budget zero. Its public-documentation candidate maximum is
+185 usage credits under the assumptions recorded in the normative plan. That calculation is not
+entitlement evidence, an account allowance, a quota reservation, a charging guarantee, permission
+to spend credits, or execution authorization.
+
 Sportradar is planned before either price source because canonical official NBA game identity,
 official team identity, NBA Regular Season eligibility, NBA Cup exclusion, schedule continuity,
 authoritative status and finality, official scores and winner, and correction detection are
@@ -38,6 +53,11 @@ Sportradar supplies any of those requirements to ALARIUM.
 Sportradar cannot satisfy either independent price-source role. The Odds API and SportsDataIO
 remain the conditional independent price-source candidates. A price-provider status, score, or
 result cannot automatically settle an event.
+
+The Odds API remains conditional Price Source A. SportsDataIO remains conditional independent
+Price Source B. Sportradar remains the conditional authoritative event and outcome source,
+remains unauthorized, and its manifest remains unexecuted. No price-source, matching, settlement,
+adapter, runtime, paper-execution, or live behavior was introduced.
 
 These are source-role selections only. No provider has passed implementation authorization.
 Public documentation does not replace subscription review, licensed sample access, technical
@@ -74,17 +94,24 @@ evidence. Adapter compatibility remains an implementation blocker until a separa
 authorization.
 
 Stage 6B uses the planning dispositions `passed`, `failed`, `open`, `expired`, and
-`not applicable`. The committed Stage 6A safe-summary schema permits only `passed`, `failed`,
-`open`, and `not applicable`, with expiration or revalidation date as a separate field. Until the
-general policy is separately changed, expired evidence fails closed and must be committed as
-`open`, stating narrowly that the prior evidence expired. No provider-specific row in this audit
-is `passed`.
+`not applicable`. Stage 6C's provider planning ledger distinguishes `public candidate
+established`, `open`, `failed`, `expired`, and `not applicable`. `public candidate
+established` closes only the narrow question of what an official unauthenticated public page
+describes; it does not pass a substantive provider-specific gate. No The Odds API
+provider-specific row is passed.
+
+The committed Stage 6A safe-summary schema remains unchanged and permits only `passed`,
+`failed`, `open`, and `not applicable`, with expiration or revalidation date as a separate
+field. It does not directly support `expired` or `public candidate established`. Until the
+general policy is separately changed, expired evidence fails closed and must be represented as
+`open` with the narrow fact that the prior evidence expired. Public-candidate status cannot be
+promoted to a passed provider gate. No provider-specific row in this audit is `passed`.
 
 ## 3. Provider-role matrix
 
 | Role | Conditional provider | Publicly documented basis | Current disposition |
 | --- | --- | --- | --- |
-| Price source A | The Odds API | NBA sport key, head-to-head market family, bookmaker prices, and paid historical snapshots | Selected for preflight; blocked from implementation |
+| Price source A | The Odds API v4 | `basketball_nba`, `h2h`, current and historical event and odds endpoint candidates, sportsbook-specific prices, point-in-time historical navigation, optional source-ID candidates, quota headers, and public rate-limit guidance | Stage 6C authorization package defined; active preflight not authorized; all provider-specific gates open; 24-slot manifest unauthorized; implementation blocked |
 | Price source B | SportsDataIO Betting Odds API and historical odds | Authenticated betting products, sportsbook and moneyline schema elements, and historical infrastructure | Selected for preflight; blocked from implementation |
 | Authoritative event and outcome | Sportradar NBA API v8 | Public documentation identifies candidate schedules, game identifiers, league reference IDs, season metadata, tournament indicators, statuses, and scores | Stage 6B authorization package defined; active preflight not authorized; all provider gates open |
 | Direct NBA.com use | None | Published use restrictions create unresolved legal and licensing risk | Not selected; direct automation and scraping blocked |
@@ -96,94 +123,353 @@ those models outside the contracts, and only after all required evidence is avai
 
 | Contract or protocol | The Odds API | SportsDataIO | Sportradar NBA API v8 |
 | --- | --- | --- | --- |
-| `SourceEvent` | Partial candidate capability: provider event ID, NBA key, teams, and commence time are documented. Canonical NBA identity, season type, NBA Cup status, and accepted status semantics are unresolved. | Partial candidate capability: betting-event or game identifiers, participants, start information, and related metadata are documented. Exact endpoint payload and canonical NBA identity mapping are unresolved. | Strong candidate event capability: schedule metadata, teams, season type, tournament indicator, status, and league reference ID are documented. Exact league-reference semantics and stability require sample validation. |
-| `SourceMoneylineSnapshot` | Partial candidate capability: `h2h`, bookmaker observations, prices, and historical snapshot timestamps are documented. Full-game scope, overtime, rules evidence, exact observation semantics, and durable outcome identity remain unresolved. | Partial candidate capability: moneyline, full-game metadata, sportsbook identity, outcome prices, and created or updated fields appear in official dictionaries. Exact NBA payload, point-in-time semantics, historical granularity, and rules evidence remain unresolved. | Not selected for this contract. The authoritative provider must not substitute for a price source. |
-| `SourceMoneylineObservation` | Blocked until event identity, two-sided snapshot completeness, schedule agreement, timestamp semantics, and contract rules are proven together. | Blocked until event identity, two-sided snapshot completeness, schedule agreement, timestamp semantics, and contract rules are proven together. | Not selected for this contract. |
+| `SourceEvent` | Partial public candidate capability: provider event alias, `basketball_nba`, participant labels, commence time, and endpoint context. Canonical official NBA identity, authoritative participants, Regular Season classification, NBA Cup exclusion, accepted status, authoritative scheduled-start agreement, truthful `observed_at`, identifier stability, and licensed persistence rights remain open. | Partial candidate capability: betting-event or game identifiers, participants, start information, and related metadata are documented. Exact endpoint payload and canonical NBA identity mapping are unresolved. | Strong candidate event capability: schedule metadata, teams, season type, tournament indicator, status, and league reference ID are documented. Exact league-reference semantics and stability require sample validation. |
+| `SourceMoneylineSnapshot` | Partial public candidate capability: `h2h`, bookmaker-specific market layers, outcome labels, decimal prices, bookmaker and market update layers, historical wrapper timestamps, and optional source-ID layers. Durable market identity, exactly-two-outcome atomicity, full-game scope, overtime, pre-event status, accepted `observed_at`, rules, provenance, replay and correction stability, and licensed storage remain open. | Partial candidate capability: moneyline, full-game metadata, sportsbook identity, outcome prices, and created or updated fields appear in official dictionaries. Exact NBA payload, point-in-time semantics, historical granularity, and rules evidence remain unresolved. | Not selected for this contract. The authoritative provider must not substitute for a price source. |
+| `SourceMoneylineObservation` | Blocked until source, provider-event, canonical-event, scheduled-start, and exact home/away outcome-set invariants pass together in one compatible event, bookmaker, market, rules, timestamp, and snapshot context. | Blocked until event identity, two-sided snapshot completeness, schedule agreement, timestamp semantics, and contract rules are proven together. | Not selected for this contract. |
 | `OfficialGameOutcome` | Not accepted as authoritative. Any score or result information from a price provider cannot automatically settle an event. | Not accepted as authoritative. Any score or result information from a price provider cannot automatically settle an event. | Candidate capability: game status, participants, scores, season metadata, tournament indicator, and league reference ID are documented. Final-status normalization, correction detection, observation timestamps, and licensed usage remain blockers. |
-| `MarketPriceSource` | Conditional candidate only. Endpoint, account, history, identity, rules, retention, and security gates remain open. | Conditional candidate only. Endpoint, account, history, identity, rules, retention, and security gates remain open. | Not selected and must not satisfy a price-source role. |
+| `MarketPriceSource` | Conditional Price Source A candidate only. Stage 6C defines planning controls, but endpoint, account, history, identity, rules, retention, security, manifest-execution, dependency, and adapter gates remain open. | Conditional candidate only. Endpoint, account, history, identity, rules, retention, and security gates remain open. | Not selected and must not satisfy a price-source role. |
 | `OfficialOutcomeSource` | Not selected. | Not selected. | Conditional candidate only. Canonical-key behavior, terminal status, corrections, timestamps, rights, and security gates remain open. |
 
-## 5. The Odds API capability audit
+## 5. The Odds API v4 capability and Stage 6C planning audit
 
-### 5.1 Verified from official public documentation
+### 5.1 Role and authorization status
 
-- NBA is represented by the `basketball_nba` sport key.
-- The `h2h` market is the documented head-to-head or moneyline market family.
-- Odds responses document provider event IDs, commence times, home and away teams, bookmakers,
-  outcomes, and prices.
-- Historical odds are point-in-time snapshots associated with a requested timestamp.
-- Historical access is paid-plan functionality.
-- Historical responses document a snapshot timestamp and adjacent snapshot navigation.
-- The provider aggregates sportsbook data and warns that data can contain errors or delays.
-- Published terms restrict resale, repackaging, and redistribution of standalone raw data.
-- API credentials are private and must not be exposed.
+The Odds API remains conditionally assigned only to Price Source A: one independently contracted
+price-aggregation pipeline and a possible source of sportsbook-specific NBA pre-event `h2h`
+prices. It is only a candidate evidence source for `SourceEvent`,
+`SourceMoneylineSnapshot`, `SourceMoneylineOutcome`, and
+`SourceMoneylineObservation`.
 
-### 5.2 Missing or ambiguous contract evidence
+It is not the authoritative event, outcome, or settlement source; a substitute for Sportradar;
+Price Source B; a consensus or de-vigging source; or a canonical sportsbook registry. A
+price-provider status, score, or result cannot settle an event. The same underlying sportsbook
+carried by The Odds API and SportsDataIO remains one underlying source even though both provider
+observations may be retained.
 
-Public documentation does not establish all fields required by `SourceEvent`:
+ADR-0010 and the normative The Odds API v4 plan define Stage 6C planning controls only. Active
+preflight has not begun. The Odds API remains unauthorized, has not entered or passed active
+preflight, and has no passed provider-specific gate.
 
-- No documented authoritative official NBA game identifier is established.
-- Provider event IDs are aliases, not accepted canonical NBA game identifiers.
-- Team names and commence times alone cannot create an accepted canonical mapping.
-- Official NBA Regular Season classification is not proven.
-- NBA Cup exclusion is not proven.
-- Exact schedule-change and event-continuity behavior is not proven.
-- Exact provider event status normalization into the scheduled-only contract is unresolved.
+### 5.2 Official-public candidate evidence
 
-Public documentation does not establish all fields required by `SourceMoneylineSnapshot`:
+The approved official-public review was performed during
+2026-07-22T08:03:47Z–2026-07-22T08:07:07Z using unauthenticated provider-owned pages only. The
+complete TOA-PUB-001 through TOA-PUB-011 ledger is normative in the
+[The Odds API v4 preflight plan](the_odds_api_v4_preflight_plan.md).
 
-- The `h2h` label alone does not prove the frozen full-game contract.
-- Explicit inclusion of all required overtime is not proven for every represented sportsbook.
-- Applicable void, postponement, abandonment, and exceptional-status rules are not supplied as
-  normalized rules evidence.
-- A durable provider market identifier suitable for `provider_market_id` is not yet proven.
-- Durable provider outcome identifiers and their plan-dependent availability are unresolved.
-- The correct source for `observed_at` is unresolved where snapshot, bookmaker, market, and
-  ingestion timestamps differ.
-- The documented response shape does not by itself prove that every accepted NBA observation
-  contains exactly two compatible team outcomes.
-- Pregame versus live or suspended-state evidence must be validated for the selected endpoints and
-  account.
-- Historical corrections, replay behavior, and snapshot precision require validation.
+Those pages identify public candidates for:
 
-### 5.3 Licensed sample-access validation required
+- `basketball_nba` and `h2h`.
+- Current events, current sport odds, and current single-event odds.
+- Historical events, historical sport odds, and historical single-event odds.
+- Provider event aliases, commence times, and participant labels.
+- Bookmaker keys and titles, bookmaker and market update layers, and outcome labels and prices.
+- Optional event, market, and outcome source-ID layers.
+- Historical requested `date`, returned `timestamp`, `previous_timestamp`, and
+  `next_timestamp`.
+- Quota headers, candidate quota-cost formulas, public error categories, and public rate-limit
+  guidance.
+- An official public status surface.
+- Possible provider errors, delays, bookmaker changes, rebrands, or delisting.
+- Public restrictions on resale, repackaging, and raw-data redistribution.
 
-Before coding, authorized samples must demonstrate:
+Each item is only `public candidate established` for its narrow documentation question. It is
+not a substantive provider-gate pass and must be revalidated before active preflight.
 
-- The exact NBA endpoints, parameters, markets, regions, bookmakers, and response schemas.
-- The subscribed plan's historical availability for the required research interval.
-- Actual snapshot cadence and timestamp precision across that interval.
-- Which timestamp can truthfully populate `observed_at`.
-- Which local timestamp populates `received_at`.
-- Stable provider event, market, bookmaker, and outcome aliases.
-- Complete two-sided pre-event NBA moneyline observations.
-- Behavior around reschedules, postponements, market suspension, and event start.
-- Whether provider source IDs survive historical replay and later correction.
-- Data-quality behavior for duplicate, missing, stale, or contradictory observations.
+### 5.3 Public-evidence limitations
 
-### 5.4 Commercial confirmation required
+Public documentation does not prove:
 
-The applicable subscription and written terms must explicitly resolve:
+- An account, plan, subscription, entitlement, exact endpoint access, or permitted environment.
+- Actual licensed payload behavior or field presence.
+- Stable event, market, bookmaker, participant, outcome, or optional source identifiers.
+- Historical completeness, actual cadence, correction completeness, or continuous bookmaker
+  coverage.
+- Canonical NBA identity, authoritative participants, Regular Season classification, or NBA Cup
+  exclusion.
+- Full-game scope, all-required-overtime inclusion, exactly-two-outcome atomicity, or
+  sportsbook-specific rules.
+- A truthful timestamp suitable for `observed_at`.
+- Storage, persistence, retention, archival, backup, derived-data, model-use, display,
+  redistribution, fixture, or post-termination rights.
+- Adapter compatibility or implementation authorization.
 
-- Internal analytical use.
-- Point-in-time persistence.
-- Retention duration.
-- Archival and backup copies.
-- Derived-data creation.
-- Raw-response storage.
-- Access by development, CI, and production-like paper environments.
-- Redistribution and display restrictions.
-- Use in betting analytics and research.
-- Post-termination deletion or retention obligations.
+No public timestamp is accepted as `observed_at`. Public marketing or apparent technical
+feasibility cannot close a commercial, licensed, payload, semantic, or implementation gate.
 
-Raw provider data must not be redistributed or committed to Git.
+### 5.4 Candidate endpoint boundary
 
-### 5.5 Implementation blockers
+The six non-executable endpoint classes are current events, current sport odds, current
+single-event odds, historical events, historical sport odds, and historical single-event odds.
+The normative plan records their path templates without an API host, credential, authorization
+value, query string, or executable request.
 
-Any unresolved item above blocks a The Odds API adapter. In particular, no adapter may begin
-without canonical identity evidence, explicit full-game and overtime rules evidence, approved
-timestamps, historical access, bookmaker mapping, persistence rights, credentials design, and
-separate implementation approval.
+Candidate parameters are limited to `basketball_nba`, `h2h`, ISO timestamps, decimal odds,
+an exact HQ-approved allowlist of one to three bookmaker keys, and optional source IDs only after
+entitlement and separate approval. There is no regions fallback, market expansion, endpoint
+substitution, bookmaker expansion, exploratory request, or parameter addition during execution.
+Endpoint and parameter availability to ALARIUM remain `open`.
+
+### 5.5 `SourceEvent` evidence gaps
+
+The complete field matrix is in the normative plan. Every field remains open except values that
+are genuinely local to ALARIUM, whose implementation also remains open:
+
+- `source_id` requires an ALARIUM pipeline identity tied to the authorized account and
+  operation.
+- `provider_event_id` is a provider alias whose presence, uniqueness, replay, correction,
+  reschedule, replacement, and persistence rights remain unverified.
+- `canonical_event_id` requires exact separately authorized authoritative NBA identity.
+- `league` has `basketball_nba` only as a public NBA candidate.
+- `season_type` and `is_nba_cup` require authoritative Regular Season and non-Cup evidence.
+- `event_status` must prove scheduled and strictly pre-event eligibility.
+- `home_team_id` and `away_team_id` require exact authoritative participant mapping.
+- `scheduled_start_at` requires UTC meaning, precision, authoritative agreement, and append-only
+  reschedule lineage.
+- `observed_at` has no accepted public provider field.
+- `received_at` is an ALARIUM-local UTC receipt value whose implementation remains open.
+
+Rights to retain provider aliases, canonical associations, participant mappings, schedules,
+timestamps, and corrections remain open. Missing or conflicting evidence rejects the event or
+requires explicit manual review under a later approved procedure.
+
+### 5.6 `SourceMoneylineSnapshot` evidence gaps
+
+The complete matrix remains normative in the provider plan. Open gates include:
+
+- Equality of `source_id` and `provider_event_id` with the associated event.
+- A durable `provider_market_id` and exact `canonical_event_id` coherence.
+- Proof that `h2h` normalizes `market_type` to `moneyline`.
+- Proof that `market_scope` is `full_game`, `market_status` is strictly pre-event, and
+  `includes_overtime` is true under the applicable sportsbook rules.
+- Exact equality of `scheduled_start_at` with the associated authoritative event.
+- A truthful `observed_at` and valid ALARIUM-local `received_at`.
+- A versioned `rules_ref` covering overtime and exceptional states.
+- Complete immutable `provenance` without credential or payload disclosure.
+- Exactly two compatible participating-team `outcomes` from one atomic context.
+- Stable replay, correction, timestamp, and identifier behavior.
+- Rights to retain prices, identifiers, rules, timestamps, mappings, and lineage.
+
+The `h2h` label, bookmaker and market layers, outcome labels, decimal prices, update layers,
+historical wrapper timestamps, and optional source IDs are candidates only.
+
+### 5.7 `SourceMoneylineOutcome` evidence gaps
+
+Every outcome requires:
+
+- A durable `provider_outcome_id`; an outcome label alone is insufficient, and optional source
+  IDs require entitlement and stability evidence.
+- An exact authoritative `team_id` mapping to one participating team.
+- `decimal_odds` with proven finite positive semantics, precision, rounding, conversion, and
+  correction behavior.
+
+Outcome identity, team mapping, decimal representation, historical replay, and persistence rights
+remain open.
+
+### 5.8 `SourceMoneylineObservation` coherence gaps
+
+All five existing invariants must pass together:
+
+- `snapshot.source_id == event.source_id`.
+- `snapshot.provider_event_id == event.provider_event_id`.
+- `snapshot.canonical_event_id == event.canonical_event_id`.
+- `snapshot.scheduled_start_at == event.scheduled_start_at`.
+- Snapshot outcome team IDs exactly equal the event home and away team set.
+
+The evidence must describe one compatible event, provider pipeline, bookmaker, market, rules
+version, scheduled start, timestamp, and snapshot context. Any failed invariant rejects the
+observation.
+
+### 5.9 Event and participant identity requirements
+
+The Odds API event ID remains a provider alias. Acceptance requires separately authorized
+authoritative identity, participant roles, scheduled-start lineage, Regular Season eligibility,
+NBA Cup classification, and no unresolved conflict.
+
+Team labels, cities, abbreviations, or approximate times cannot establish canonical identity.
+Fuzzy matching may assist investigation only and cannot automatically accept a mapping.
+Missing, many-to-one, one-to-many, replaced, or conflicting event or participant identities fail
+closed. Provider aliases and their canonical associations also require written persistence rights.
+
+### 5.10 Market, bookmaker, source-ID, and outcome-ID requirements
+
+Future licensed evidence must test provider event ID, provider market ID, bookmaker key,
+bookmaker title, optional event source ID, optional market source ID, optional outcome source ID,
+provider outcome ID, and participant aliases for:
+
+- Presence, type, scope, and uniqueness.
+- Current-versus-historical and bulk-versus-single-event consistency.
+- Exact replay, correction, reschedule, replacement, and disappearance.
+- Licensed availability and persistence rights.
+
+A market key is not automatically a durable market ID. An outcome label is not automatically a
+durable outcome ID. Optional source IDs remain unverified and unauthorized.
+
+### 5.11 Exactly-two-outcome and same-context requirements
+
+An eligible snapshot must contain exactly two unique participating-team outcomes, with no draw,
+duplicate team, missing side, extra side, nonparticipant, or one-sided quote.
+
+Both prices must share the same event, provider pipeline, sportsbook, market, rules, scheduled
+start, market status, and atomic observation or demonstrably atomic update context. There is no
+mixing across current bulk, current single-event, historical bulk, or historical single-event
+responses, or across incompatible requested dates, wrapper timestamps, bookmaker updates, market
+updates, or receipt contexts.
+
+Reconstruction, interpolation, inferred opposing prices, cross-response pairing, stale-side
+pairing, and consensus construction are prohibited.
+
+### 5.12 Full-game, overtime, and rules requirements
+
+The public `h2h` label is insufficient. Licensed evidence must prove sportsbook-level full-game
+team-to-win scope and inclusion of all overtime required by the frozen NBA semantics.
+
+Regulation-only, period, quarter, half, derivative, alternate, multi-leg, futures, and
+incompatible exchange contracts fail closed. Versioned sportsbook rules must cover overtime,
+voids, postponement, suspension, abandonment, cancellation, reschedule, correction, and
+no-action treatment. No market is accepted without an applicable rules reference.
+
+### 5.13 Pre-event and scheduled-start boundary requirements
+
+The accepted observation time must be strictly earlier than the authoritative scheduled start
+known at that time. Exactly-at-start and post-start observations are rejected. Delayed actual
+tipoff does not extend eligibility.
+
+Live, in-play, suspended, closed, or otherwise non-pre-event source classifications are rejected.
+Later schedule changes cannot retroactively rewrite prior eligibility. Schedule observations,
+eligibility decisions, and corrections remain append-only.
+
+### 5.14 Timestamp and observation-lineage requirements
+
+Future evidence must preserve and evaluate separately:
+
+- Requested historical `date`.
+- Returned wrapper `timestamp`, `previous_timestamp`, and `next_timestamp`.
+- Bookmaker update time, market update time, and any other provider timestamp.
+- HTTP `Date`, `ETag`, `Last-Modified`, cache-control, `Age`, and related cache
+  signals.
+- Local UTC receipt time.
+- Manifest slot and opaque raw-evidence reference.
+
+Licensed evidence must establish meaning, timezone, precision, atomic scope, ordering, cache
+interaction, replay behavior, correction ordering, and relationships to local receipt and the
+authoritative scheduled start. No public timestamp is accepted as `observed_at`.
+
+### 5.15 Historical snapshot, replay, gap, and correction requirements
+
+Future licensed tests must cover:
+
+- Closest-snapshot-at-or-before behavior and requested-versus-returned timestamps.
+- Monotonic previous and next navigation and actual versus public candidate cadence.
+- Missing snapshots, gaps, duplicate timestamps, and boundary timestamps.
+- Exact replay, byte and semantic identity, stale bookmaker or market data, and partial updates.
+- Event or bookmaker disappearance, reschedules, corrected history, and replaced identifiers.
+- Changed team labels, prices, rules, and append-only correction linkage.
+
+Slot 12 is a planned exact replay experiment, not a retry. Later evidence must never overwrite
+earlier observations.
+
+### 5.16 Canonical sportsbook and cross-provider duplicate requirements
+
+A provider-neutral canonical sportsbook registry is required. Every observation must retain the
+provider pipeline, provider bookmaker key and title, canonical underlying sportsbook identity,
+mapping version, mapping evidence, and applicable observation or effective time.
+
+The registry must resolve aliases, rebrands, skins, exchanges, state and regional variants,
+duplicate keys, shared odds, acquired and delisted brands, ambiguous mappings, and
+current-versus-historical changes. Ambiguous mappings fail closed.
+
+When The Odds API and SportsDataIO carry the same underlying sportsbook, both provider
+observations and disagreements may be retained, but the sportsbook counts only once as independent
+market evidence. No automatic price-disagreement threshold is introduced.
+
+### 5.17 Quota, rate-limit, retry, outage, and recovery requirements
+
+Open requirements include the exact account quota and reset window; endpoint, market-count,
+bookmaker-group, optional source-ID, and historical costs; empty, failed, unauthorized, redirected,
+429, timeout, and 5xx charging; quota-header semantics; account-wide and endpoint-specific
+requests per second; burst behavior; retry, backoff, jitter, redirect, timeout, and maintenance
+behavior; outage signaling; partial and stale coverage; recovery; backfill rights; missed-snapshot
+and missed-correction recovery; and service-level commitments and exclusions.
+
+Stage 6C future-manifest controls remain:
+
+- Concurrency exactly one.
+- Provider retry budget zero.
+- No automatic, hidden SDK, hidden client, redirect, substitute, or exploratory recovery request.
+- Every attempted request consumes its assigned slot.
+- Failure is evidence, not permission to retry.
+
+### 5.18 Commercial and licensed-rights requirements
+
+Current written evidence must resolve:
+
+- Legal customer, contracting entity, exact product and API version, account, plan, subscription,
+  and entitlement.
+- Current and historical NBA endpoint access, bookmaker coverage, optional source IDs, permitted
+  environments, quota, and request volume.
+- Internal research, betting-related analysis, paper decision support, and sportsbook-specific
+  analysis.
+- Raw-response acquisition and encrypted temporary raw storage.
+- Normalized persistence and provider event, market, bookmaker, outcome, participant, and optional
+  source-ID persistence.
+- Historical point-in-time storage, correction-history retention, retention duration, archival,
+  backup, deletion, cryptographic erasure, and destruction certification.
+- Derived and de-vigged data, model inputs and outputs, internal and external display,
+  attribution, redistribution, and support disclosure.
+- Schema documentation, fixture rights, development and CI use, and post-termination access,
+  retention, deletion, and certification.
+
+Every commercial and licensed-rights gate remains open. No raw evidence may be acquired until
+storage, retention, backup, deletion, and confidential-workspace controls are approved.
+
+### 5.19 Exact bounded future-manifest status
+
+The normative plan defines exactly 24 candidate slots:
+
+- Three current slots.
+- Three historical event-discovery slots.
+- Eighteen historical odds-validation slots.
+
+The immutable candidate scope is `basketball_nba`, `h2h`, ISO timestamps, decimal odds, an
+exact one-to-three-bookmaker allowlist, no regions fallback, concurrency one, and provider retry
+budget zero. Blocked and unused slots cannot be replaced. Slot 12 is an exact replay experiment,
+not a retry.
+
+The deterministic anchors are C1, H1, H2, and H3. Each requires separately authorized
+authoritative identity evidence. H3 is a Cup-related negative-scope test and must never enter the
+eligible V1 market family.
+
+The public-candidate maximum is 185 usage credits:
+
+- Zero current-event credits.
+- Two current-odds credits.
+- Three historical event-discovery credits.
+- 30 historical sport-odds credits.
+- 150 historical single-event-odds credits.
+
+The calculation is not entitlement evidence, an account allowance, a quota reservation, a
+charging guarantee, authorization to spend credits, or execution authorization. Account-specific
+quota and charging remain open. The exact manifest remains unauthorized.
+
+### 5.20 Remaining implementation blockers and current conclusion
+
+Stage 6C documents planning controls only. The Odds API remains conditional Price Source A,
+remains unauthorized, and has not entered or passed active preflight. No provider-specific gate
+passed.
+
+Every factual, commercial, licensed, payload, identity, semantic, timestamp, historical, quota,
+retention, security, fixture, dependency, and adapter gate remains open. The exact 24-slot
+manifest remains unauthorized; concurrency remains one and provider retry budget remains zero.
+
+No account, subscription, entitlement, credential, request, response, payload, fixture,
+dependency, provider module, or adapter exists. SportsDataIO remains conditional independent
+Price Source B. Sportradar remains the conditional authoritative event and outcome source,
+remains unauthorized, and its manifest remains unexecuted.
+
+Execution remains paper-only and `ALARIUM_LIVE_ENABLED=false`. Separate HQ authorization is
+required before active preflight, and another later separate HQ authorization is required before
+adapter implementation.
 
 ## 6. SportsDataIO capability audit
 
@@ -829,6 +1115,11 @@ blocked until the required evidence and separate approval are recorded.
 
 | Gate | Required evidence | Current status |
 | --- | --- | --- |
+| Stage 6C official-public source ledger | TOA-PUB-001–011 with retrieval window, narrow candidate facts, limitations, and revalidation requirements | Planning defined; no The Odds API provider gate passed |
+| Stage 6C candidate endpoint scope | Six current and historical event and odds classes with minimized candidate parameters | Authorization-package defined; availability, entitlement, and behavior `open` |
+| Stage 6C finite request manifest | Exact Slots 1–24, authoritative C1/H1/H2/H3 anchors, and 185-credit public-candidate maximum | Authorization-package defined; execution prohibited; quota and charging `open` |
+| Stage 6C execution boundaries | Concurrency one, zero provider retries, no substitutes or exploratory recovery, and every attempt consuming its slot | Planning defined; provider behavior `open` |
+| Stage 6C entry and exit rules | Provider-specific account, rights, credential, workspace, handling, stop, summary, deletion, and review requirements | Planning defined; every provider prerequisite `open` |
 | Stage 6B official-public source ledger | Dated official-public categories and narrow limitations | Planning defined; not provider evidence |
 | Stage 6B candidate endpoint scope | Three path templates with unresolved access level | Authorization-package defined; availability and entitlement `open` |
 | Stage 6B finite request manifest | Exact `SCH-01`–`DCL-24` slots and deterministic selection | Authorization-package defined; execution prohibited |
@@ -851,7 +1142,7 @@ blocked until the required evidence and separate approval are recorded.
 | Overtime contract evidence | Provider and sportsbook rules establishing all required overtime | Open; blocks implementation |
 | Bookmaker identity mapping | Canonical sportsbook registry and cross-provider alias evidence | Open; blocks implementation |
 | Quota and rate limits | Account quota, window, QPS, shared limits, headers, burst, overage, and reset evidence | Open; blocks active preflight |
-| Retry and outage behavior | Contracted retry, timeout, backoff, jitter, outage, recovery, replay, and idempotency evidence | Open; Stage 6B plan remains zero retry |
+| Retry and outage behavior | Contracted retry, timeout, backoff, jitter, outage, recovery, replay, and idempotency evidence | Open; Stage 6B and Stage 6C plans remain zero retry |
 | Retention and persistence rights | Written internal storage, retention, archival, backup, deletion, and cryptographic-erasure permissions | Open; blocks acquisition and implementation |
 | Derived data, display, and redistribution | Written limits for derived data, models, display, attribution, logs, tests, support, and redistribution | Open; blocks acquisition and use |
 | Post-termination handling | Written access cessation, retention, deletion, and destruction-certification duties | Open; blocks acquisition |
@@ -870,6 +1161,8 @@ blocking, and unexercised, including:
 - Canonical NBA identity and provider aliases; NBA Regular Season classification; and NBA Cup
   exclusion.
 - Full-game, overtime, and exceptional-status rules.
+- Price-source market and outcome identity, exactly-two-outcome atomicity, decimal-price semantics,
+  and one-context observation coherence.
 - Sportsbook identity, cross-provider aliases, and duplicate-underlying-source handling.
 - Rate limits, retries, backoff, outages, replay, and idempotency.
 - Provider-specific persistence, retention, archival, backup, derived-data, redistribution,
@@ -889,14 +1182,26 @@ feasibility does not authorize implementation.
 
 ### 14.1 The Odds API
 
-- Which paid plan and endpoints provide the required current and historical NBA coverage?
-- What historical periods and actual snapshot intervals are available to the licensed account?
-- Which provider timestamp truthfully represents source observation time?
-- Are durable market and outcome identifiers available for the selected plan and endpoints?
-- How are pre-event, live, suspended, closed, corrected, and rescheduled records represented?
-- What official rules prove full-game scope and all-required-overtime inclusion per sportsbook?
-- What retention, backup, derived-data, and internal betting-analytics uses are licensed?
-- How are sportsbook identities maintained across regions and historical records?
+- Which exact legal customer, account, plan, subscription, product, v4 endpoints, environments,
+  bookmakers, optional source IDs, quota, and request volume are authorized?
+- What current and historical NBA endpoint behavior and field presence does the entitled account
+  actually receive?
+- What historical seasons, bookmakers, actual snapshot intervals, gaps, replay, disappearance,
+  correction, and backfill behavior are available?
+- Which provider timestamp, if any, truthfully represents one atomic source observation, and how
+  does it relate to wrapper, bookmaker, market, HTTP, cache, receipt, and scheduled-start times?
+- Are event, market, bookmaker, outcome, participant, and optional source identifiers present,
+  scoped, stable, replayable, correctable, and licensed for persistence?
+- How are pre-event, live, suspended, closed, corrected, rescheduled, replaced-ID, stale, partial,
+  and missing records represented?
+- What sportsbook-specific rules prove full-game scope, all-required-overtime inclusion, exactly
+  two atomic team outcomes, and exceptional-state treatment?
+- How are sportsbook identities mapped across aliases, rebrands, skins, exchanges, state or
+  regional variants, duplicate keys, shared odds, and current versus historical products?
+- What raw and normalized storage, retention, archival, backup, deletion, erasure, derived-data,
+  model-use, display, attribution, redistribution, fixture, CI, and post-termination rights apply?
+- What exact quota charging, header, rate-limit, retry, outage, recovery, and SLA behavior applies
+  to the authorized account?
 
 ### 14.2 SportsDataIO
 
@@ -931,10 +1236,15 @@ feasibility does not authorize implementation.
 - How will disagreements be quarantined without inventing thresholds?
 - How will outages, retries, replay, and partial historical gaps remain visible?
 
-## 15. Explicit Stage 5 and Stage 6B exclusions
+## 15. Explicit Stage 5, Stage 6B, and Stage 6C exclusions
 
-Stage 5 did not, and Stage 6B does not, add or authorize:
+Stage 5 did not, and Stage 6B and Stage 6C do not, add, create, obtain, perform, validate,
+implement, or authorize:
 
+- Provider contact, an account or trial, terms acceptance, a subscription, or an entitlement.
+- A credential, secret-store entry, authentication, API request, or interactive-console request.
+- Licensed or confidential documentation, a sample, response, payload, proprietary schema,
+  confidential commercial evidence, or confidential workspace content.
 - Provider Python modules.
 - Provider adapters.
 - HTTP clients.
@@ -958,21 +1268,34 @@ Stage 5 did not, and Stage 6B does not, add or authorize:
 - Multi-market scope.
 - Multi-league scope.
 - NBA.com automation or scraping.
+- Execution of the Sportradar manifest.
+- SportsDataIO planning or implementation.
+- Paper-execution expansion or real-money behavior.
 
 The Stage 4 contracts and frozen NBA moneyline semantics remain unchanged.
 
 ## 16. Official evidence reviewed
 
-The price-provider and NBA.com public documentation below was reviewed on 2026-07-14. The
-Sportradar official-public categories were revalidated for Stage 6B on 2026-07-21. These references
-establish only the limited public candidate claims identified above; they do not establish
-commercial authorization or licensed response behavior.
+The original price-provider and NBA.com public documentation was reviewed on 2026-07-14. The
+Sportradar official-public categories were revalidated for Stage 6B on 2026-07-21. The Odds API
+official-public categories were revalidated for Stage 6C during
+2026-07-22T08:03:47Z–2026-07-22T08:07:07Z. These references establish only the limited public
+candidate claims identified above; they do not establish commercial authorization or licensed
+response behavior.
 
 ### The Odds API
 
 - <https://the-odds-api.com/liveapi/guides/v4/>
+- <https://the-odds-api.com/liveapi/guides/v4/api-error-codes.html>
 - <https://the-odds-api.com/historical-odds-data/>
+- <https://the-odds-api.com/guide/rate-limit.html>
 - <https://the-odds-api.com/terms-and-conditions.html>
+- <https://the-odds-api.com/sports-odds-data/bookmaker-apis.html>
+- <https://the-odds-api.com/sports-odds-data/betting-markets.html>
+- <https://the-odds-api.com/>
+- <https://the-odds-api.com/sports-odds-data/update-intervals.html>
+- <https://the-odds-api.com/releases/game-id.html>
+- <https://status.the-odds-api.com/>
 
 ### SportsDataIO
 
