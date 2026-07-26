@@ -724,19 +724,30 @@ test rejection only under separate authorization and can never enter V1.
 
 Future evidence must keep separate:
 
-- Scheduled start.
-- Provider event creation and update times.
-- Market creation and update times.
-- Outcome creation and update times.
-- Availability and unlisting times.
-- Wrapper or response time.
-- HTTP `Date`, `ETag`, `Last-Modified`, cache-control, age, and related cache signals.
-- Historical requested and returned times.
-- Replay, file, object, archive, and backfill times.
-- ALARIUM local UTC receipt time.
+- Scheduled start time.
+- Event creation time and event update time.
+- Betting-event creation time and betting-event update time.
+- Market creation time and market update time.
+- Outcome creation time where present and outcome update time.
+- Sportsbook creation or directory time where present and sportsbook update time.
+- Provider wrapper time and response-generation time.
+- HTTP `Date`.
+- Cache creation, age, validation, and expiry metadata, including `ETag`, `Last-Modified`,
+  cache-control, and related cache signals.
+- Historical requested point-in-time.
+- Historical returned wrapper time.
+- Historical record or snapshot effective time.
+- Archive object or file time.
+- Export-generation time.
+- Correction-record creation time and correction effective time.
+- Unlisting or removal time.
+- Replay-session and backfill times.
+- ALARIUM local UTC `received_at`.
+- Any future accepted `observed_at`.
 
-Each timestamp requires meaning, timezone, daylight-saving behavior, precision, rounding,
-atomic scope, ordering, cache interaction, correction lineage, and current/history compatibility.
+Each timestamp requires separately proven semantic meaning, scope, timezone, daylight-saving
+behavior, precision, rounding, atomicity, ordering, provenance, cache behavior, replay behavior,
+current-versus-historical compatibility, and correction behavior.
 
 ## 42. `observed_at`, source timestamp, and ingestion timestamp
 
@@ -745,21 +756,34 @@ identify one truthful source-observation timestamp for the complete atomic snaps
 relationship to event, sportsbook, market, outcomes, scheduled start, cache, replay, correction,
 and local receipt.
 
+No timestamp may be accepted as `observed_at` merely because it is present, named `updated`, or
+appears temporally close to retrieval. Acceptance requires separately proven semantic meaning,
+scope, timezone, precision, atomicity, ordering, provenance, current-versus-historical
+compatibility, correction behavior, and relationship to scheduled start.
+
 `received_at` is the ALARIUM local UTC first-receipt time. It cannot substitute for
-`observed_at`. Event update, market update, outcome update, wrapper, HTTP, historical requested,
-historical returned, file, object, archive, and ingestion timestamps cannot be substituted
-silently. Ambiguity rejects the observation.
+`observed_at`. Scheduled start; event creation or update; betting-event creation or update; market
+creation or update; outcome creation or update; sportsbook creation, directory, or update; provider
+wrapper or response-generation; HTTP or cache; historical requested point, returned wrapper, or
+record/snapshot effective; archive object or file; export-generation; correction-record creation
+or effective; unlisting or removal; replay, backfill, ingestion, and local receipt timestamps
+cannot be substituted silently. Ambiguity rejects the observation.
 
 ## 43. Current-versus-historical schema compatibility
 
 Future licensed comparison must cover envelope/object structure, field names, types, nullability,
-precision, enumerations, event/team/market/outcome/sportsbook representation, timestamp rules,
-pagination, ordering, filtering, partial/stale/corrected data, delivery format, and schema
-versioning.
+precision, enumerations, event/team/market/outcome/sportsbook representation, timestamp rules, and
+native price representation. Price comparison must explicitly cover numeric type; American,
+decimal, or other format; precision; scale; rounding; sign conventions; unavailable-price,
+suspended-price, and closed-market representation; corrected-price behavior; deterministic
+conversion rules; lossiness or losslessness; and minimum and maximum behavior. Comparison must
+also cover pagination, ordering, filtering, partial/stale/corrected data, delivery format, and
+schema versioning.
 
 No current parser or schema is presumed compatible with historical API, Replay, Vault, archive,
-object, download, or custom delivery. Any undocumented or incompatible difference remains open
-and blocking.
+object, download, or custom delivery. No schema, identifier, or price compatibility or continuity
+is claimed. Any missing, conflicting, lossy, ambiguous, or undocumented price representation fails
+closed. Any undocumented or incompatible difference remains open and blocking.
 
 ## 44. Current-versus-historical identifier continuity
 
@@ -1005,8 +1029,9 @@ missing, its dependent slots remain unused.
   classification plan.
 - **Evidence sought:** Season IDs, Regular Season values, tournament/Cup indicators, timezone,
   schema, and identifier stability candidates.
-- **Dependent behavior:** Failure blocks C1 classification and Slots 05–12; no alternate season
-  request is allowed.
+- **Dependent behavior:** Failure, ambiguity, or unresolved season classification blocks Slot 03,
+  current event anchor discovery, Slots 05–12, and every dependent eligibility determination; no
+  alternate season request is allowed.
 - **Current disposition:** BLOCKED — UNAUTHORIZED
 
 ### Slot 03
@@ -1294,8 +1319,13 @@ missing, its dependent slots remain unused.
   target; one surface; one bounded object/result; no fuzzy matching.
 - **Admission prerequisites:** Current baseline, Slots 13–16, alternate-surface entitlement,
   format/integrity/storage/deletion rights, and deterministic comparison plan.
-- **Evidence sought:** Schema, types, IDs, timestamps, market/outcome/book representation,
-  delivery integrity, versioning, and deterministic namespace mappings.
+- **Evidence sought:** Schema structure; event, team, market, outcome, and sportsbook identifiers;
+  timestamp semantics; and native price representation, numeric type, American or decimal format,
+  precision, scale, rounding, sign conventions, unavailable-price, suspended-price, and
+  closed-market representation, corrected-price behavior, deterministic conversion rules,
+  lossiness or losslessness, and minimum and maximum behavior across the exact entitled current
+  baseline and exact entitled historical or alternate historical surface; plus delivery integrity,
+  versioning, and deterministic namespace mappings.
 - **Dependent behavior:** Incompatible or missing continuity remains open and blocks
   implementation; no second surface or fuzzy match is allowed.
 - **Current disposition:** BLOCKED — UNAUTHORIZED
@@ -1323,12 +1353,17 @@ missing, its dependent slots remain unused.
   league dictionary operation assigned to Slot 01.
 - **Fixed parameters or bounds:** Identical operation and parameters to Slot 01; one attempt after
   documented recovery; no other status or data request.
-- **Admission prerequisites:** A naturally occurring qualifying incident, written incident/status
-  evidence, separate HQ authorization, confirmed recovery window, quota, and reviewer approval.
+- **Admission prerequisites:** Successful Slot 01; retained and usable Slot 01 comparison evidence;
+  unchanged Slot 01 operation and parameter definition; accepted rights to retain the comparison
+  evidence; a naturally occurring qualifying incident; written incident/status evidence; separate
+  HQ authorization; and confirmed recovery window, quota, and reviewer approval.
 - **Evidence sought:** Recovery status, response/service/cache/quota metadata, timing, incident
   linkage, and comparison with Slot 01.
-- **Dependent behavior:** Slot 24 is not a retry. If no qualifying incident occurs, it remains
-  unused; no failure or substitute request may create an incident.
+- **Dependent behavior:** Slot 24 is not a retry and cannot replace a failed, blocked, unavailable,
+  or unused slot. It cannot execute while another request or retry remains outstanding. If Slot 01
+  failed, was blocked, was unavailable, produced unusable evidence, or its evidence expired, Slot
+  24 remains unused. If no qualifying documented provider incident and recovery occurs, Slot 24
+  remains unused; no failure or substitute request may create an incident.
 - **Current disposition:** BLOCKED — UNAUTHORIZED
 
 Slots 12, 18, and 23 are rejection or negative-scope evidence only. They can never enter the
@@ -1341,13 +1376,22 @@ Execution controls remain:
 - Exactly 24 preassigned slots.
 - Concurrency exactly one.
 - Provider retry budget zero.
-- No automatic, hidden, redirected, substitute, exploratory, recovery, or backoff request.
+- No automatic retry, backoff request, hidden request, hidden retry, or redirected retry.
+- No substitute, exploratory, overflow, replacement, or unassigned request.
+- No automatic, hidden, exploratory, substitute, unassigned, overflow, or replacement recovery
+  request.
+- No recovery request outside an explicitly numbered and separately HQ-authorized slot.
 - No pagination outside a separately assigned numbered slot.
 - Every attempted operation consumes its assigned slot.
 - Failed, blocked, unavailable, and unused slots remain so and are not replaced.
 - Dependent slots stop when a prerequisite fails.
 - Slots 11 and 20 are planned repeat experiments, not retries.
-- Slot 24 is a conditional recovery observation, not a retry.
+- Slot 24 is the sole conditional recovery observation described by this manifest. It requires
+  later separate HQ authorization, uses Slot 01's immutable approved operation and parameter
+  definition, is not a retry, and cannot replace a failed, blocked, unavailable, or unused slot.
+- Slot 24 cannot execute while another request or retry remains outstanding. If no qualifying
+  documented provider incident and recovery occurs, it remains unused. No other recovery request
+  is authorized.
 
 No merged plan, commercial evidence, technical feasibility, or public candidate authorizes
 execution.
