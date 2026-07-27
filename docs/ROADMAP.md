@@ -191,6 +191,84 @@ Execution remains paper-only, and `ALARIUM_LIVE_ENABLED=false`. Separate HQ appr
 before active provider preflight, and another later separate approval is required before adapter
 implementation.
 
+- [x] Define the SportsDataIO conditional independent Price Source B preflight authorization package.
+
+Stage 6D defines the SportsDataIO conditional independent Price Source B preflight authorization
+package. Its controlling documents are
+[ADR-0011](adr/0011-sportsdataio-preflight-authorization-plan.md), the
+[SportsDataIO NBA betting preflight plan](sources/sportsdataio_nba_betting_preflight_plan.md), and
+the updated [NBA V1 source audit](sources/nba_v1_source_audit.md). The corrective documentation
+commit reconciles recovery controls, the timestamp taxonomy, current-versus-historical
+price-representation compatibility questions, and manifest dependencies.
+
+Completing this item records documentation and planning only. It does not mean that the branch is
+pushed or merged, and merging the package cannot begin active preflight. SportsDataIO remains
+unauthorized, has not entered or passed active preflight, and has no passed provider-specific gate.
+The exact 24-slot manifest remains completely unexecuted.
+
+SportsDataIO remains only the conditional independent Price Source B candidate. The Odds API
+remains conditional Price Source A, and Sportradar remains the conditional authoritative event and
+outcome source. SportsDataIO cannot replace Sportradar or occupy both price-source roles. A
+price-provider score, status, result, or grading cannot settle an event. Provider event identifiers
+remain aliases; canonical identity requires separately authorized authoritative Sportradar
+evidence.
+
+Provider-pipeline independence and underlying-sportsbook independence remain distinct. The same
+underlying sportsbook carried through SportsDataIO and The Odds API counts once as underlying
+market evidence, while each pipeline observation may retain separate provenance. Provider
+disagreements remain preserved for review, and no automatic numerical disagreement threshold
+exists.
+
+Official unauthenticated public evidence establishes candidates only. Current APIs, older or
+historical API infrastructure, dictionaries and schema documentation, Replay, Vault, archives,
+downloads, and custom delivery remain distinct. No final account, product, plan, operation,
+parameter, entitlement, or delivery surface is selected.
+
+All evidence gates for `SourceEvent`, `SourceMoneylineSnapshot`, `SourceMoneylineOutcome`, and
+`SourceMoneylineObservation` remain open. No public SportsDataIO timestamp is accepted as
+`observed_at`. Current-versus-historical schema, identifier, timestamp, and price compatibility
+remain unverified. Canonical sportsbook mapping and duplicate-underlying-source handling remain
+unresolved. Historical cadence, gaps, replay, corrections, stale and partial observations, and
+backfill behavior remain unverified. Quota, retry, outage, incident, and recovery behavior remains
+unverified. Every commercial and licensed-rights gate remains open.
+
+The corrected future manifest contains exactly 24 request slots numbered 01 through 24.
+Concurrency is exactly one, and the provider retry budget is zero. It permits no automatic retry;
+hidden, substitute, exploratory, unassigned, overflow, or replacement request; uncounted redirect;
+or pagination outside an assigned numbered slot. Every attempt consumes its assigned slot, and a
+failed, blocked, unavailable, or unused slot is not replaced. Slots 12, 18, and 23 are
+negative-scope evidence only.
+
+Slot 24 is the sole conditional recovery observation and is not a retry. It requires successful,
+retained, and usable Slot 01 comparison evidence; a qualifying documented provider incident and
+recovery; and separate future HQ authorization. No other recovery request is authorized. If its
+prerequisites do not pass, Slot 24 remains unused.
+
+The frozen market scope remains official NBA Regular Season only, with NBA Cup-related events
+excluded. An eligible snapshot remains a two-team full-game team-to-win moneyline including all
+required overtime and exactly two unique participating-team outcomes from the same event, provider
+pipeline, sportsbook, market, period, rules, scheduled-start context, and atomic observation. The
+observation must be strictly before the authoritative scheduled start known at that time.
+Exactly-at-start and post-start observations are rejected; delayed actual tipoff does not extend
+eligibility; and later schedule changes cannot rewrite prior eligibility. Schedule, observation,
+replay, correction, and settlement evidence remains append-only.
+
+Stage 6D does not create, perform, obtain, validate, implement, or authorize provider or sales
+contact; an account, trial, demo, quote, plan, subscription, or entitlement; terms acceptance; a
+credential or secret-store entry; authentication; authenticated documentation; an API request;
+interactive-console access; scraping; Replay, Vault, archive, or download access; a response,
+payload, fixture, SDK, HTTP client, parser, dependency, or provider module; a source-contract or NBA
+semantic change; persistence or database changes; event matching or reconciliation; an adapter;
+two-price-source implementation; provider reconciliation; market-baseline construction; model
+training; paper-season validation; paper-execution expansion; live behavior; or real-money
+behavior.
+
+SportsDataIO remains unauthorized, its active preflight remains unentered and unpassed, and its
+manifest remains unexecuted. Sportradar remains unauthorized and its manifest remains unexecuted.
+The Odds API remains unauthorized and its manifest remains unexecuted. All fixture, dependency,
+provider-module, adapter, implementation, paper-expansion, live, and real-money gates remain open.
+Execution remains paper-only, and `ALARIUM_LIVE_ENABLED=false`.
+
 - [ ] Implement two independent price sources.
 - [ ] Build canonical event matching and rules reconciliation.
 - [ ] Establish the de-vigged market baseline.
