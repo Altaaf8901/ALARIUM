@@ -1,7 +1,7 @@
 # NBA V1 source-role audit
 
 - **Status:** Conditional source-role selection
-- **Date:** 2026-07-22
+- **Date:** 2026-07-26
 - **Source-role decision:** [ADR-0007](../adr/0007-select-v1-source-roles.md)
 - **General preflight decision:**
   [ADR-0008](../adr/0008-provider-preflight-readiness.md)
@@ -13,6 +13,10 @@
   [ADR-0010](../adr/0010-the-odds-api-preflight-authorization-plan.md)
 - **The Odds API normative plan:**
   [The Odds API v4 preflight plan](the_odds_api_v4_preflight_plan.md)
+- **SportsDataIO planning decision:**
+  [ADR-0011](../adr/0011-sportsdataio-preflight-authorization-plan.md)
+- **SportsDataIO normative plan:**
+  [SportsDataIO NBA betting preflight plan](sportsdataio_nba_betting_preflight_plan.md)
 - **Normative market specification:**
   [NBA Regular Season full-game moneyline](../markets/nba_regular_season_moneyline.md)
 - **Normalized contract reference:** [Data contracts](../DATA_CONTRACTS.md)
@@ -42,6 +46,13 @@ concurrency one, and has provider retry budget zero. Its public-documentation ca
 185 usage credits under the assumptions recorded in the normative plan. That calculation is not
 entitlement evidence, an account allowance, a quota reservation, a charging guarantee, permission
 to spend credits, or execution authorization.
+
+Stage 6D defines the SportsDataIO conditional independent Price Source B planning package in
+ADR-0011 and the normative provider plan. The Stage 6D ADR, normative plan, and corrective controls
+have been committed locally on this feature branch. That local status does not imply that the
+branch is pushed, merged, or approved for execution. SportsDataIO remains unauthorized, active
+preflight has not begun, active preflight has not passed, no SportsDataIO provider-specific gate
+has passed, and the exact 24-slot manifest remains completely unexecuted.
 
 Sportradar is planned before either price source because canonical official NBA game identity,
 official team identity, NBA Regular Season eligibility, NBA Cup exclusion, schedule continuity,
@@ -100,6 +111,11 @@ established` closes only the narrow question of what an official unauthenticated
 describes; it does not pass a substantive provider-specific gate. No The Odds API
 provider-specific row is passed.
 
+Stage 6D uses the same Stage 6A evidence classes and review labels. Its public ledger may establish
+only an official-public candidate; a public candidate is not licensed, authenticated, runtime, or
+provider-specific gate evidence. Every SportsDataIO provider-specific gate remains `open`, and no
+SportsDataIO row is `passed`.
+
 The committed Stage 6A safe-summary schema remains unchanged and permits only `passed`,
 `failed`, `open`, and `not applicable`, with expiration or revalidation date as a separate
 field. It does not directly support `expired` or `public candidate established`. Until the
@@ -112,7 +128,7 @@ promoted to a passed provider gate. No provider-specific row in this audit is `p
 | Role | Conditional provider | Publicly documented basis | Current disposition |
 | --- | --- | --- | --- |
 | Price source A | The Odds API v4 | `basketball_nba`, `h2h`, current and historical event and odds endpoint candidates, sportsbook-specific prices, point-in-time historical navigation, optional source-ID candidates, quota headers, and public rate-limit guidance | Stage 6C authorization package defined; active preflight not authorized; all provider-specific gates open; 24-slot manifest unauthorized; implementation blocked |
-| Price source B | SportsDataIO Betting Odds API and historical odds | Authenticated betting products, sportsbook and moneyline schema elements, and historical infrastructure | Selected for preflight; blocked from implementation |
+| Price source B | SportsDataIO Betting Odds API and historical odds | Official-public NBA API, data-dictionary, workflow, betting-odds, historical-data, Vault, developer, testing, FAQ, and terms pages identify only current and historical product and field candidates | Stage 6D planning package and corrective controls committed locally; active preflight unauthorized, unentered, and unpassed; no provider-specific gate passed; 24-slot manifest unexecuted; implementation blocked |
 | Authoritative event and outcome | Sportradar NBA API v8 | Public documentation identifies candidate schedules, game identifiers, league reference IDs, season metadata, tournament indicators, statuses, and scores | Stage 6B authorization package defined; active preflight not authorized; all provider gates open |
 | Direct NBA.com use | None | Published use restrictions create unresolved legal and licensing risk | Not selected; direct automation and scraping blocked |
 
@@ -123,11 +139,11 @@ those models outside the contracts, and only after all required evidence is avai
 
 | Contract or protocol | The Odds API | SportsDataIO | Sportradar NBA API v8 |
 | --- | --- | --- | --- |
-| `SourceEvent` | Partial public candidate capability: provider event alias, `basketball_nba`, participant labels, commence time, and endpoint context. Canonical official NBA identity, authoritative participants, Regular Season classification, NBA Cup exclusion, accepted status, authoritative scheduled-start agreement, truthful `observed_at`, identifier stability, and licensed persistence rights remain open. | Partial candidate capability: betting-event or game identifiers, participants, start information, and related metadata are documented. Exact endpoint payload and canonical NBA identity mapping are unresolved. | Strong candidate event capability: schedule metadata, teams, season type, tournament indicator, status, and league reference ID are documented. Exact league-reference semantics and stability require sample validation. |
-| `SourceMoneylineSnapshot` | Partial public candidate capability: `h2h`, bookmaker-specific market layers, outcome labels, decimal prices, bookmaker and market update layers, historical wrapper timestamps, and optional source-ID layers. Durable market identity, exactly-two-outcome atomicity, full-game scope, overtime, pre-event status, accepted `observed_at`, rules, provenance, replay and correction stability, and licensed storage remain open. | Partial candidate capability: moneyline, full-game metadata, sportsbook identity, outcome prices, and created or updated fields appear in official dictionaries. Exact NBA payload, point-in-time semantics, historical granularity, and rules evidence remain unresolved. | Not selected for this contract. The authoritative provider must not substitute for a price source. |
-| `SourceMoneylineObservation` | Blocked until source, provider-event, canonical-event, scheduled-start, and exact home/away outcome-set invariants pass together in one compatible event, bookmaker, market, rules, timestamp, and snapshot context. | Blocked until event identity, two-sided snapshot completeness, schedule agreement, timestamp semantics, and contract rules are proven together. | Not selected for this contract. |
+| `SourceEvent` | Partial public candidate capability: provider event alias, `basketball_nba`, participant labels, commence time, and endpoint context. Canonical official NBA identity, authoritative participants, Regular Season classification, NBA Cup exclusion, accepted status, authoritative scheduled-start agreement, truthful `observed_at`, identifier stability, and licensed persistence rights remain open. | Public pages identify only candidate game, betting-event, participant, schedule, status, season, and timestamp fields. No current or historical schema, canonical association, identifier continuity, authoritative classification, sportsbook mapping, or `observed_at` is accepted; every committed field remains open. | Strong candidate event capability: schedule metadata, teams, season type, tournament indicator, status, and league reference ID are documented. Exact league-reference semantics and stability require sample validation. |
+| `SourceMoneylineSnapshot` | Partial public candidate capability: `h2h`, bookmaker-specific market layers, outcome labels, decimal prices, bookmaker and market update layers, historical wrapper timestamps, and optional source-ID layers. Durable market identity, exactly-two-outcome atomicity, full-game scope, overtime, pre-event status, accepted `observed_at`, rules, provenance, replay and correction stability, and licensed storage remain open. | Public pages identify only candidate moneyline, period, sportsbook, market, outcome, price, availability, and timestamp fields. No accepted current or historical schema, identifier or price continuity, exactly-two-outcome atomicity, full-game or overtime semantics, pre-event state, `observed_at`, rules, provenance, or storage right exists. | Not selected for this contract. The authoritative provider must not substitute for a price source. |
+| `SourceMoneylineObservation` | Blocked until source, provider-event, canonical-event, scheduled-start, and exact home/away outcome-set invariants pass together in one compatible event, bookmaker, market, rules, timestamp, and snapshot context. | Blocked until all five event/snapshot coherence invariants pass together in one event, provider pipeline, sportsbook, market, period, rules, scheduled-start, and atomic observation context. No runtime payload or accepted observation exists. | Not selected for this contract. |
 | `OfficialGameOutcome` | Not accepted as authoritative. Any score or result information from a price provider cannot automatically settle an event. | Not accepted as authoritative. Any score or result information from a price provider cannot automatically settle an event. | Candidate capability: game status, participants, scores, season metadata, tournament indicator, and league reference ID are documented. Final-status normalization, correction detection, observation timestamps, and licensed usage remain blockers. |
-| `MarketPriceSource` | Conditional Price Source A candidate only. Stage 6C defines planning controls, but endpoint, account, history, identity, rules, retention, security, manifest-execution, dependency, and adapter gates remain open. | Conditional candidate only. Endpoint, account, history, identity, rules, retention, and security gates remain open. | Not selected and must not satisfy a price-source role. |
+| `MarketPriceSource` | Conditional Price Source A candidate only. Stage 6C defines planning controls, but endpoint, account, history, identity, rules, retention, security, manifest-execution, dependency, and adapter gates remain open. | Conditional independent Price Source B candidate only. Stage 6D defines planning controls, but commercial, entitlement, operation, schema, identity, timestamp, price, sportsbook, history, quota, rights, security, manifest-execution, fixture, dependency, module, and adapter gates remain open. | Not selected and must not satisfy a price-source role. |
 | `OfficialOutcomeSource` | Not selected. | Not selected. | Conditional candidate only. Canonical-key behavior, terminal status, corrections, timestamps, rights, and security gates remain open. |
 
 ## 5. The Odds API v4 capability and Stage 6C planning audit
@@ -473,78 +489,353 @@ adapter implementation.
 
 ## 6. SportsDataIO capability audit
 
-### 6.1 Verified from official public documentation
+### 6.1 Role, authorization, and local planning status
 
-- Access is authenticated using an API key and is subscription-dependent.
-- SportsDataIO offers betting data products and historical odds infrastructure.
-- Official documentation states that older odds are handled through historical infrastructure.
-- Official NBA data dictionaries expose betting-related concepts including betting events,
-  markets, outcomes, sportsbook identity, moneyline values, game identifiers, teams, start
-  information, and created or updated fields.
-- Data dictionaries include full-game and moneyline terminology.
-- Published website terms prohibit unauthorized robot, spider, scraper, or similar automated
-  access.
-- Any candidate integration must use an authorized API and applicable license, not generic website
-  scraping.
+SportsDataIO remains conditionally assigned only to the independent Price Source B role: one
+possible independently contracted price-aggregation pipeline and a candidate source of
+sportsbook-specific NBA pre-event full-game moneyline observations. It cannot replace Sportradar,
+cannot occupy both price-source roles, and cannot establish a consensus from its own pipeline.
+The Odds API remains conditional Price Source A. Sportradar remains the conditional authoritative
+event and outcome source.
 
-### 6.2 Missing or ambiguous contract evidence
+A SportsDataIO score, status, result, grading, or other price-provider field cannot settle an
+event. SportsDataIO identifiers remain provider aliases. Canonical event identity requires
+separately authorized and validated authoritative Sportradar evidence; team labels and approximate
+start times cannot establish it automatically.
 
-Public documentation and marketing material alone do not establish:
+ADR-0011, the normative SportsDataIO plan, and the corrective controls are committed locally on
+this feature branch as the Stage 6D planning package. They have not authorized provider access or
+execution. SportsDataIO remains unauthorized, active preflight remains unentered and unpassed, no
+provider-specific gate has passed, and the 24-slot manifest remains completely unexecuted.
 
-- The exact subscribed NBA betting endpoints available to ALARIUM.
-- The exact current and historical payloads returned by those endpoints.
-- A source timestamp with semantics sufficient for `observed_at`.
-- The granularity and continuity of historical NBA snapshots.
-- Whether a historical record represents an atomic two-sided point-in-time snapshot.
-- Stable sportsbook identifiers across current and historical products.
-- Stable market and outcome identifiers across replay and correction.
-- Full-game and all-required-overtime rules for each accepted sportsbook market.
-- Void, postponement, abandonment, correction, and exceptional-status rules.
-- An authoritative official NBA game identifier.
-- A deterministic mapping from SportsDataIO identifiers to the candidate canonical Sportradar
-  league reference identifier.
-- NBA Regular Season and NBA Cup classification sufficient for the frozen V1 scope.
-- Retention, persistence, backup, and betting-analytics rights.
-- Sufficient sportsbook, date, and market coverage.
+### 6.2 Official-public candidate evidence
 
-No coverage claim may be accepted from marketing text alone.
+The Stage 6D official-public ledger reviewed only unauthenticated provider-owned pages in these
+categories:
 
-### 6.3 Licensed sample-access validation required
+- NBA API documentation.
+- NBA data dictionary.
+- NBA workflow guide.
+- NBA product page.
+- Betting Odds API product page.
+- Historical Sports Data.
+- SportsDataIO Vault.
+- Getting Started developer guidance.
+- API Resources and testing guidance.
+- FAQ.
+- Terms of Service.
 
-Authorized samples must demonstrate:
+Those sources identify only public candidates for current and historical products, operation
+classes, identifiers, participants, sportsbooks, markets, outcomes, prices, statuses, periods,
+availability, timestamps, delivery methods, service behavior, and restrictions. They do not
+establish entitlement, authenticated availability, licensed rights, runtime presence, field
+meaning, compatibility, continuity, or implementation readiness. The complete
+SDIO-PUB-001–SDIO-PUB-011 ledger and its limitations are normative in
+[ADR-0011](../adr/0011-sportsdataio-preflight-authorization-plan.md) and the
+[SportsDataIO NBA betting preflight plan](sportsdataio_nba_betting_preflight_plan.md).
 
-- Exact endpoints, versions, query parameters, and authentication behavior.
-- Exact NBA event, market, outcome, sportsbook, and price fields.
-- Pregame versus live classification.
-- Source timestamp meaning, timezone, precision, and correction behavior.
-- Historical snapshot cadence, availability, and replay behavior.
-- Complete home and away moneyline observations from one compatible context.
-- Stable provider IDs for events, markets, outcomes, teams, and sportsbooks.
-- Behavior around reschedules, postponements, suspensions, and event start.
-- Rules lineage that can support `rules_ref`.
-- Deterministic association with the authoritative canonical event.
-- Missing, duplicate, stale, one-sided, and contradictory record behavior.
+No account, login, provider contact, trial, quote, terms acceptance, authenticated documentation,
+interactive console, API request, response, download, scrape, or provider artifact was used.
+Public terms identify restrictions only; unauthorized website scraping remains prohibited.
 
-### 6.4 Commercial confirmation required
+### 6.3 Product-surface distinctions and public-evidence limitations
 
-The applicable order form and license must explicitly resolve:
+The following candidate surfaces remain distinct:
 
-- Authorized API products and environments.
-- Historical access and backfill rights.
-- Internal analytical use.
-- Point-in-time persistence and retention.
-- Raw-response storage and archival.
-- Derived-data rights.
-- Redistribution and display limits.
-- Betting-analytics use.
-- Access after subscription termination.
-- Synthetic fixture and schema-documentation permissions.
+- Current APIs.
+- Older or historical API infrastructure.
+- Data dictionaries and schema documentation.
+- Replay.
+- Vault.
+- Archive or object-storage delivery.
+- Download products.
+- Custom delivery.
 
-### 6.5 Implementation blockers
+No surface may be substituted for another. Public descriptions do not establish that current APIs,
+historical APIs, Replay, Vault, archives, downloads, or custom delivery share operations, schemas,
+identifiers, timestamp semantics, prices, cadence, corrections, or rights. No
+current-versus-historical compatibility or continuity is accepted. Marketing descriptions do not
+prove point-in-time coverage, sportsbook coverage, season coverage, or historical completeness.
 
-Any unresolved item above blocks a SportsDataIO adapter. Generic website scraping is prohibited
-for this project. Only an authorized API integration may be considered after exact payload,
-timestamp, rules, coverage, identity, licensing, security, and separate approval gates pass.
+### 6.4 Account, product, entitlement, and service gates
+
+Current written evidence must separately establish every one of these open gates before active
+preflight:
+
+- Legal customer and contracting entity.
+- Account, trial or evaluation, product, API version, plan, and subscription.
+- Current NBA betting entitlement and historical NBA entitlement.
+- Replay, Vault, archive, download, and custom-delivery entitlement where applicable.
+- Exact current and historical operations, parameters, pagination, and request volume.
+- Permitted environment, person, and workstation.
+- Quotas, rate limits, service commitments, support eligibility, and incident eligibility.
+
+Public documentation passes none of these gates.
+
+### 6.5 `SourceEvent` evidence gaps
+
+Future separately authorized licensed evidence must address every committed field:
+
+- **`source_id`:** one normalized SportsDataIO Price Source B identity tied to the exact authorized
+  account, product, environment, and operation.
+- **`provider_event_id`:** the selected provider game or betting-event alias, including scope,
+  uniqueness, replacement, reschedule, correction, replay, and current-versus-historical behavior.
+- **`canonical_event_id`:** an exact association with separately validated authoritative
+  Sportradar evidence. No SportsDataIO field establishes this alone.
+- **`league`:** exact NBA competition scope.
+- **`season_type`:** authoritative NBA Regular Season classification at observation time.
+- **`is_nba_cup`:** authoritative evidence that the event is not NBA Cup-related.
+- **`event_status`:** proven scheduled, strictly pre-event state with every ineligible state
+  rejected.
+- **`home_team_id` and `away_team_id`:** exact authoritative participant mappings, home/away roles,
+  and neutral-site behavior.
+- **`scheduled_start_at`:** meaning, timezone, precision, authoritative equality, updates, and
+  append-only schedule lineage.
+- **`observed_at`:** a source time with proven observation meaning, scope, timezone, precision,
+  atomicity, ordering, provenance, cache, replay, and correction behavior.
+- **`received_at`:** ALARIUM's immutable local UTC first-receipt time and request-slot lineage; it is
+  not a provider field.
+
+No public SportsDataIO field has been accepted as `observed_at`.
+
+### 6.6 `SourceMoneylineSnapshot` evidence gaps
+
+Future separately authorized licensed evidence must address:
+
+- **`source_id`:** exact equality with the associated event and retention of the SportsDataIO
+  pipeline identity.
+- **`provider_event_id`:** exact equality with the associated `SourceEvent`.
+- **`provider_market_id`:** durable scope across the exact event, sportsbook, market, period,
+  current, historical, replay, and correction contexts.
+- **`canonical_event_id`:** exact equality with the associated authoritative canonical event.
+- **`market_type`:** a two-team moneyline.
+- **`market_scope`:** full-game, non-period, non-alternate, non-derivative scope.
+- **`market_status`:** strictly pre-event and not live, in-play, suspended, closed, unavailable, or
+  partial.
+- **`includes_overtime`:** written sportsbook-level proof that all required overtime is included.
+- **`scheduled_start_at`:** exact equality with the associated event and authoritative schedule
+  version known at observation time.
+- **`observed_at`:** one proven atomic source-observation time for the complete snapshot.
+- **`received_at`:** ALARIUM's immutable local UTC first-receipt time and request lineage.
+- **`rules_ref`:** versioned sportsbook rules for overtime, voids, postponement, suspension,
+  abandonment, cancellation, reschedule, correction, and no-action treatment.
+- **`provenance`:** immutable provider, product, account, environment, operation, event, market,
+  sportsbook, timestamp, slot, and opaque evidence lineage without credentials or raw payloads.
+- **`outcomes`:** exactly two participating-team outcomes from one compatible atomic context.
+
+No exact current or historical schema, market behavior, outcome behavior, event behavior,
+historical behavior, sportsbook mapping, or storage right has been accepted.
+
+### 6.7 `SourceMoneylineOutcome` and price-representation evidence gaps
+
+Future separately authorized licensed evidence must address:
+
+- **`provider_outcome_id`:** a durable selection alias scoped to the exact event, sportsbook,
+  market, period, rules, and observation, including current, history, replay, and correction
+  behavior.
+- **`team_id`:** exact mapping to one authoritative participating team.
+- **`decimal_odds`:** finite positive decimal semantics backed by proven native representation and
+  deterministic conversion evidence.
+
+Current-versus-historical price comparison must explicitly cover native price representation,
+numeric type, American or decimal format, precision, scale, rounding, sign convention,
+unavailable-price representation, suspended-price representation, closed-market representation,
+corrected-price behavior, deterministic conversion rules, lossiness or losslessness, and minimum
+and maximum behavior.
+
+No price compatibility or continuity is accepted. Missing, conflicting, lossy, ambiguous, or
+undocumented price representation fails closed.
+
+### 6.8 `SourceMoneylineObservation` coherence requirements
+
+All five existing coherence invariants must pass together:
+
+1. Event and snapshot `source_id` values match.
+2. Event and snapshot `provider_event_id` values match.
+3. Event and snapshot `canonical_event_id` values match.
+4. Event and snapshot `scheduled_start_at` values match.
+5. Snapshot outcome teams exactly equal the event home/away team set.
+
+Any failed invariant rejects the complete observation. Passing individual provider objects
+separately cannot establish an accepted `SourceMoneylineObservation`.
+
+### 6.9 Identifier and canonical-association requirements
+
+The later licensed preflight must establish:
+
+- Provider event or game ID scope, uniqueness, replacement, reschedule, replay, and correction
+  behavior.
+- Team ID stability, aliases, home/away roles, neutral-site behavior, and authoritative mapping.
+- Market ID stability and exact event, sportsbook, market, and period identity.
+- Outcome ID stability and exact team selection.
+- Sportsbook ID stability, aliases, and canonical mapping.
+- Current-versus-historical identifier continuity without assuming it.
+- Fail-closed handling for many-to-one, one-to-many, missing, ambiguous, and conflicting mappings.
+- Exact association to future separately authorized authoritative Sportradar evidence.
+- Append-only association, replacement, reschedule, and manual-review evidence.
+
+Fuzzy names, abbreviations, cities, team labels, or approximate times may assist explicit manual
+review only. They cannot automatically accept a canonical mapping. Provider IDs remain aliases,
+and provider-ID replacement and reschedule continuity remain open.
+
+### 6.10 Exactly-two-outcome and same-context requirements
+
+An eligible observation requires exactly two unique participating-team outcomes from:
+
+- One provider pipeline.
+- One event.
+- One sportsbook.
+- One market.
+- One period.
+- One rules set.
+- One scheduled-start context.
+- One atomic observation or demonstrably atomic update context.
+
+One-sided markets, missing sides, extra sides, duplicate teams, draws, nonparticipant outcomes,
+partial updates, cross-response assembly, cross-book assembly, cross-market assembly, cross-period
+assembly, cross-rules assembly, current/historical mixing, inferred opposing prices, and
+reconstructed prices all fail closed. A stale side cannot be paired with a newer side.
+
+### 6.11 Frozen market and timing semantics
+
+The Stage 4 contract and market semantics remain unchanged:
+
+- Official NBA Regular Season only.
+- NBA Cup-related events excluded.
+- Exactly one two-team full-game team-to-win moneyline.
+- All required overtime included.
+- Regulation-only, quarter, half, period, alternate, derivative, live, in-play, suspended,
+  mixed-context, and one-sided markets rejected.
+- Observation strictly before the authoritative scheduled start known at observation time.
+- Exactly-at-start and post-start observations rejected.
+- Delayed actual tipoff does not extend eligibility.
+- Later schedule corrections do not rewrite prior eligibility.
+- Schedule, observation, replay, backfill, correction, and settlement evidence remains append-only.
+
+### 6.12 Timestamp taxonomy and `observed_at`
+
+The later licensed preflight must distinguish:
+
+- Scheduled start time.
+- Event creation time and event update time.
+- Betting-event creation time and betting-event update time.
+- Market creation time and market update time.
+- Outcome creation time where present and outcome update time.
+- Sportsbook directory or creation time where present and sportsbook update time.
+- Provider wrapper time and response-generation time.
+- HTTP `Date`.
+- Cache creation, age, validation, and expiry metadata.
+- Historical requested point-in-time.
+- Historical returned wrapper time.
+- Historical record or snapshot effective time.
+- Archive object or file time.
+- Export-generation time.
+- Correction-record creation time and correction effective time.
+- Unlisting or removal time.
+- Replay and backfill time.
+- ALARIUM `received_at`.
+- Any future accepted `observed_at`.
+
+No class may be silently substituted for another. A timestamp's presence, an `updated` label, or
+temporal proximity to retrieval is insufficient. No public SportsDataIO field has been accepted as
+`observed_at`. Semantic meaning, scope, timezone, precision, atomicity, ordering, provenance,
+current-versus-historical compatibility, and correction behavior all remain open.
+
+### 6.13 Historical validation gaps
+
+The later licensed preflight must identify the exact entitled historical product or operation and
+must not conflate current API, older or historical API, Replay, Vault, archive, object storage,
+download, or custom-delivery surfaces. It must establish season and sportsbook availability;
+historical market coverage; schema compatibility; event, team, sportsbook, market, and outcome
+identifier continuity; price representation; timestamp compatibility; cadence; gaps; duplicate
+timestamps; replay stability; corrections; stale and partial observations; sportsbook or market
+disappearance; replacement IDs; backfills; requested-versus-returned point-in-time behavior;
+correction windows; delivery integrity; and storage and reuse rights.
+
+No historical marketing statement proves point-in-time coverage, and no current-versus-historical
+schema, identifier, timestamp, or price compatibility is accepted.
+
+### 6.14 Sportsbook independence and mapping
+
+Provider-pipeline independence and underlying-sportsbook independence remain separate. Future
+evidence requires a provider-neutral canonical sportsbook registry covering sportsbook IDs,
+names, aliases, rebrands, acquisitions, skins, exchanges, state and regional variants, active and
+delisted states, current-versus-historical continuity, ambiguous mappings, and persistence rights.
+
+The same underlying sportsbook carried by SportsDataIO and The Odds API counts once as underlying
+market evidence. Both pipeline observations may be retained with separate provenance without
+double-counting that sportsbook. Provider disagreements remain append-only evidence requiring
+review. No automatic numerical disagreement threshold exists.
+
+### 6.15 Quota, retry, outage, and recovery gaps
+
+Account-specific evidence must establish quota amount, reset window, per-operation cost,
+historical cost, download or archive cost, empty-response cost, failed-request cost,
+unauthorized-request cost, redirect cost, 429, timeout, and 5xx cost, quota and rate-limit headers,
+account-wide and operation-specific limits, burst behavior, retry permissions, backoff, hidden SDK
+retries, maintenance, status-page completeness, SLA, outage signaling, recovery behavior,
+missed-snapshot recovery, missed-correction recovery, and incident retention.
+
+The preflight must not deliberately provoke a failure, timeout, rate limit, or outage. Provider
+retry budget remains zero.
+
+### 6.16 Corrected 24-slot manifest status
+
+The normative plan defines exactly 24 future candidate slots numbered 01 through 24. It is
+unauthorized and completely unexecuted. Its controls are:
+
+- Concurrency exactly one.
+- Provider retry budget zero.
+- No automatic retry, hidden request, substitute request, exploratory request, or uncounted
+  redirect.
+- No pagination outside an assigned numbered slot.
+- Every attempt consumes its assigned slot.
+- Blocked, unavailable, failed, or unused slots are not replaced.
+- Slots 12, 18, and 23 are negative-scope evidence only.
+- Slot 24 is the sole conditional recovery observation and is not a retry.
+- Slot 24 requires successful completion of Slot 01, retained and usable Slot 01 comparison
+  evidence, an unchanged Slot 01 operation and parameter definition, and accepted rights to retain
+  that evidence.
+- Slot 24 requires a qualifying documented provider incident and recovery plus separate future HQ
+  authorization.
+- Slot 24 cannot replace another slot or execute while any request or retry remains outstanding.
+- No other recovery request is authorized.
+- If any prerequisite fails, Slot 24 remains unused.
+
+Merging the documentation package cannot begin active preflight. No hidden, substitute,
+exploratory, recovery, overflow, replacement, or unassigned request exists outside these exact
+manifest controls.
+
+### 6.17 Commercial and licensed-rights gaps
+
+Current written evidence must establish:
+
+- Internal research, betting-related analysis, and paper decision support.
+- Raw acquisition and encrypted temporary raw storage.
+- Normalized persistence and provider-identifier persistence.
+- Historical storage, correction-history retention, caching, and retention duration.
+- Archival, backup, deletion, deletion propagation, cryptographic erasure, and destruction
+  certification.
+- Derived data, de-vigging, model inputs and outputs, and internal and external display.
+- Attribution, redistribution, and support disclosure.
+- Schema-documentation use, fixture creation, development, CI, and audit requirements.
+- Sportsbook-specific restrictions.
+- Post-termination access, retention, deletion, and certification.
+
+Public terms and product pages grant none of these rights.
+
+### 6.18 Remaining implementation gates and current conclusion
+
+No fixture, SDK, HTTP client, parser, dependency, provider module, credential integration,
+authentication implementation, persistence, database change, normalization implementation, event
+matching, reconciliation, adapter, paper-execution expansion, live behavior, or real-money
+behavior is authorized.
+
+All commercial, entitlement, product, operation, payload, schema, identifier, semantic, timestamp,
+price, historical, sportsbook, quota, retry, outage, recovery, storage, retention, security,
+fixture, dependency, provider-module, and adapter gates remain open. SportsDataIO remains the
+conditional independent Price Source B candidate only. Execution remains paper-only and
+`ALARIUM_LIVE_ENABLED=false`.
 
 ## 7. Sportradar NBA API v8 capability audit
 
@@ -1115,6 +1406,11 @@ blocked until the required evidence and separate approval are recorded.
 
 | Gate | Required evidence | Current status |
 | --- | --- | --- |
+| Stage 6D official-public source ledger | SDIO-PUB-001–011 with official-public candidate facts, limitations, and revalidation requirements | Planning package committed locally; no SportsDataIO provider-specific gate passed |
+| Stage 6D product-surface distinctions | Separately entitled and validated current API, historical API, Replay, Vault, archive, download, and custom-delivery evidence | Planning defined; product, operation, entitlement, compatibility, and behavior `open` |
+| Stage 6D contract, timestamp, and price requirements | Every provider-neutral contract field, five observation invariants, complete timestamp taxonomy, and current-versus-historical price-representation comparison | Planning defined; payload, schema, identifier, timestamp, `observed_at`, and price evidence `open` |
+| Stage 6D corrected request manifest | Exact Slots 01–24, concurrency one, zero retries, no replacement slots, negative-scope controls, and conditional Slot 24 prerequisites | Planning package committed locally; execution prohibited; full manifest unexecuted |
+| Stage 6D entry and exit rules | Provider-specific commercial, entitlement, rights, credential, workspace, handling, stop, summary, deletion, review, fixture, dependency, module, and adapter requirements | Planning defined; every provider prerequisite `open`; active preflight unentered and unpassed |
 | Stage 6C official-public source ledger | TOA-PUB-001–011 with retrieval window, narrow candidate facts, limitations, and revalidation requirements | Planning defined; no The Odds API provider gate passed |
 | Stage 6C candidate endpoint scope | Six current and historical event and odds classes with minimized candidate parameters | Authorization-package defined; availability, entitlement, and behavior `open` |
 | Stage 6C finite request manifest | Exact Slots 1–24, authoritative C1/H1/H2/H3 anchors, and 185-credit public-candidate maximum | Authorization-package defined; execution prohibited; quota and charging `open` |
@@ -1142,7 +1438,7 @@ blocked until the required evidence and separate approval are recorded.
 | Overtime contract evidence | Provider and sportsbook rules establishing all required overtime | Open; blocks implementation |
 | Bookmaker identity mapping | Canonical sportsbook registry and cross-provider alias evidence | Open; blocks implementation |
 | Quota and rate limits | Account quota, window, QPS, shared limits, headers, burst, overage, and reset evidence | Open; blocks active preflight |
-| Retry and outage behavior | Contracted retry, timeout, backoff, jitter, outage, recovery, replay, and idempotency evidence | Open; Stage 6B and Stage 6C plans remain zero retry |
+| Retry and outage behavior | Contracted retry, timeout, backoff, jitter, outage, recovery, replay, and idempotency evidence | Open; Stage 6B, Stage 6C, and Stage 6D plans remain zero retry |
 | Retention and persistence rights | Written internal storage, retention, archival, backup, deletion, and cryptographic-erasure permissions | Open; blocks acquisition and implementation |
 | Derived data, display, and redistribution | Written limits for derived data, models, display, attribution, logs, tests, support, and redistribution | Open; blocks acquisition and use |
 | Post-termination handling | Written access cessation, retention, deletion, and destruction-certification duties | Open; blocks acquisition |
@@ -1169,6 +1465,11 @@ blocking, and unexercised, including:
   display, deletion, and post-termination rights.
 - Provider-specific raw-response handling evidence and provider-specific dependency and threat
   review.
+- For SportsDataIO specifically: commercial authorization; entitlement and product selection;
+  current operations and historical surfaces; schema; identifiers; timestamps and `observed_at`;
+  price representation; sportsbook mapping; current-versus-historical compatibility; historical
+  cadence and corrections; quotas and retries; incident and recovery behavior; storage and
+  retention; derived data and display; fixtures; dependencies; provider modules; and adapters.
 - The account, subscription, trial, entitlement, permitted use, credential, endpoint availability,
   payload, official game and team identity, classification, finality, exceptional state, score,
   overtime, correction, timestamp, historical coverage, quota, rate-limit, retry, outage, storage,
@@ -1205,14 +1506,38 @@ feasibility does not authorize implementation.
 
 ### 14.2 SportsDataIO
 
-- Which exact NBA betting and historical endpoints are licensed?
-- What exact payloads are returned for current and historical pregame moneylines?
-- Which timestamp represents the sportsbook observation rather than provider processing time?
-- What is the historical snapshot cadence and gap behavior?
-- Are sportsbook, market, outcome, team, and event IDs stable across products and corrections?
-- What rules evidence proves full-game scope, overtime inclusion, and exceptional-status treatment?
-- How can SportsDataIO events be deterministically associated with the candidate canonical event?
-- What persistence, retention, derived-data, fixture, and betting-analytics rights are granted?
+- Which legal customer, contracting entity, account, trial or evaluation, product, version, plan,
+  subscription, environment, person, workstation, request volume, support, and incident
+  eligibility are authorized?
+- Which exact current NBA betting and historical API, Replay, Vault, archive, download, or custom
+  delivery operations and parameters are entitled, and what payloads do they return?
+- What seasons, sportsbooks, markets, cadence, gaps, duplicate timestamps, replay, corrections,
+  stale and partial records, disappearance, replacement IDs, backfills, correction windows, and
+  delivery-integrity behavior are available?
+- Are current and historical schemas, event or game IDs, team IDs, market IDs, outcome IDs,
+  sportsbook IDs, timestamps, and price representations compatible or continuous? No
+  compatibility or continuity is currently accepted.
+- Which source timestamp, if any, truthfully represents one atomic observation, and how is it
+  distinguished from every scheduled, creation, update, wrapper, HTTP, cache, historical, archive,
+  export, correction, unlisting, replay, backfill, and receipt timestamp?
+- What native price representation, numeric type, format, precision, scale, rounding, sign,
+  unavailable, suspended, closed, correction, conversion, lossiness, and range behavior applies?
+- What exact rules and runtime evidence prove full-game scope, all-required-overtime inclusion,
+  strict pre-event eligibility, exactly two compatible participating-team outcomes, and
+  exceptional-state treatment in one atomic context?
+- How are provider event, team, market, outcome, and sportsbook aliases scoped and mapped, and how
+  are replacements, reschedules, aliases, rebrands, skins, exchanges, regional variants,
+  many-to-one, one-to-many, missing, and conflicting mappings handled?
+- How can a SportsDataIO alias be associated exactly with separately authorized authoritative
+  Sportradar evidence while retaining append-only association history and manual review?
+- What quota, charging, rate-limit, retry, hidden-SDK-retry, maintenance, outage, recovery,
+  incident-retention, and service behavior applies to the authorized account?
+- What raw acquisition, temporary storage, normalized and identifier persistence, caching,
+  historical and correction retention, archival, backup, deletion, erasure, destruction,
+  derived-data, de-vigging, model, display, attribution, redistribution, and support-disclosure
+  rights apply?
+- What schema-documentation, fixture, development, CI, audit, sportsbook-specific, and
+  post-termination rights and duties apply?
 
 ### 14.3 Sportradar
 
@@ -1236,10 +1561,10 @@ feasibility does not authorize implementation.
 - How will disagreements be quarantined without inventing thresholds?
 - How will outages, retries, replay, and partial historical gaps remain visible?
 
-## 15. Explicit Stage 5, Stage 6B, and Stage 6C exclusions
+## 15. Explicit Stage 5 and Stage 6A–6D exclusions
 
-Stage 5 did not, and Stage 6B and Stage 6C do not, add, create, obtain, perform, validate,
-implement, or authorize:
+Stage 5 did not, and Stages 6A through 6D do not, add, create, obtain, perform, validate, implement,
+or authorize:
 
 - Provider contact, an account or trial, terms acceptance, a subscription, or an entitlement.
 - A credential, secret-store entry, authentication, API request, or interactive-console request.
@@ -1269,7 +1594,9 @@ implement, or authorize:
 - Multi-league scope.
 - NBA.com automation or scraping.
 - Execution of the Sportradar manifest.
-- SportsDataIO planning or implementation.
+- Execution of The Odds API manifest.
+- SportsDataIO active preflight, manifest execution, provider access, or implementation.
+- SportsDataIO Replay, Vault, archive, object-storage, download, or custom-delivery access.
 - Paper-execution expansion or real-money behavior.
 
 The Stage 4 contracts and frozen NBA moneyline semantics remain unchanged.
@@ -1279,9 +1606,10 @@ The Stage 4 contracts and frozen NBA moneyline semantics remain unchanged.
 The original price-provider and NBA.com public documentation was reviewed on 2026-07-14. The
 Sportradar official-public categories were revalidated for Stage 6B on 2026-07-21. The Odds API
 official-public categories were revalidated for Stage 6C during
-2026-07-22T08:03:47Z–2026-07-22T08:07:07Z. These references establish only the limited public
-candidate claims identified above; they do not establish commercial authorization or licensed
-response behavior.
+2026-07-22T08:03:47Z–2026-07-22T08:07:07Z. The SportsDataIO official-public categories recorded
+in the Stage 6D ledger were reviewed on 2026-07-25. These references establish only the limited
+public candidate claims identified above; they do not establish commercial authorization or
+licensed response behavior.
 
 ### The Odds API
 
@@ -1301,8 +1629,14 @@ response behavior.
 
 - <https://sportsdata.io/developers/api-documentation/nba>
 - <https://sportsdata.io/developers/data-dictionary/nba>
+- <https://sportsdata.io/developers/workflow-guide/nba>
+- <https://sportsdata.io/nba-api>
 - <https://sportsdata.io/live-odds-api>
+- <https://sportsdata.io/historical-sports-data>
 - <https://sportsdata.io/vault>
+- <https://sportsdata.io/developers>
+- <https://sportsdata.io/developers/apis>
+- <https://sportsdata.io/help/faq>
 - <https://sportsdata.io/terms-of-service>
 
 ### Sportradar
