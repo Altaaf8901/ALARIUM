@@ -269,6 +269,117 @@ The Odds API remains unauthorized and its manifest remains unexecuted. All fixtu
 provider-module, adapter, implementation, paper-expansion, live, and real-money gates remain open.
 Execution remains paper-only, and `ALARIUM_LIVE_ENABLED=false`.
 
+- [x] Define the Kalshi observer and executor trust-boundary authorization plan.
+
+Stage 6E completes documentation and architecture planning only. Its controlling documents are
+[ADR-0012](adr/0012-kalshi-observer-boundary-plan.md), the
+[Kalshi read-only observer plan](venues/kalshi_read_only_observer_plan.md), and the updated
+[architecture](ARCHITECTURE.md). The package records a permanent separation among ALARIUM core, a
+future separate Kalshi read-only observer, and a future separate Kalshi executor. Neither future
+external service exists, and Stage 6E changes no runtime behavior.
+
+ALARIUM core retains ownership of forecasting, simulation, calibration, expected-value analysis,
+strategy, portfolio construction, optimization, recommendations, replay, grading, and paper-only
+economic proposals. Some are current capabilities and others remain future core ownership
+assignments; this checkpoint does not claim that all are implemented. The core has no Kalshi
+credential, request-signing authority, venue HTTP or WebSocket transport, order authority, or live
+authority.
+
+The future observer is a separate service and process identity. Its candidate scope is limited to
+exact later-authorized read classes: public series, event, and market discovery; public market
+snapshots; exact contract wording and thresholds; lifecycle and public settlement metadata;
+prices and order-book depth; optional later authenticated streams; and optional later minimized
+account-sensitive reads. It has no mutation, order, recommendation, or execution-approval
+authority; possesses no executor credential; and cannot expand hosts, methods, endpoints,
+parameters, channels, credentials, pagination, rate, retry, reconnect, or recovery authority from
+ALARIUM model output.
+
+The future executor is a separate service and process identity with a separate credential and
+secret store. Any mutation class requires separate later approval. The executor independently
+enforces sizing and exposure; daily-loss and correlation limits; proposal expiry; price,
+slippage, and time-in-force bounds; manual approval; idempotency; an independent kill switch; and
+immutable execution records. It has no forecasting, simulation, calibration, strategy, or
+recommendation authority. Observer and executor credentials are never shared, and demo and
+production credentials are never shared.
+
+The current `PaperExecutor` remains an in-core deterministic simulator, and existing internal
+`OrderRequest` records remain paper-simulation records. Neither is a Kalshi request, transport
+object, or future executor protocol. Stage 6E does not expand paper execution.
+
+Official, public, unauthenticated Kalshi documentation establishes candidate capability
+descriptions only. It does not establish account access, credential availability, entitlement,
+intended-use permission, storage or retention rights, schema stability, runtime behavior,
+credential-scope enforcement, legal or commercial permission, or implementation authorization.
+The public-document review records these distinctions:
+
+- Several public REST market-data classes are described as unauthenticated.
+- WebSocket sessions require authentication, including for documented public market-data
+  channels.
+- Positions, orders, fills, and member settlements are authenticated account-sensitive reads.
+- Create, cancel, amend, decrease, and batch-order surfaces are authenticated mutations.
+- Demo and production use distinct hosts and credentials.
+- API behavior, endpoint classes, fields, timestamps, lifecycle states, and schemas are actively
+  versioned.
+
+The official order-book guide describes the single-market REST order book as unauthenticated,
+while the generated endpoint reference displays signing headers as required. That capability
+therefore remains `UNVERIFIED`, and `UNVERIFIED` is blocking. Stage 6E authorizes no request,
+implementation, or public-to-authenticated credential fallback to resolve the conflict.
+
+Public read/write API-key scope documentation does not prove that an adequately restricted
+observer credential is available, covers every endpoint and channel, is sufficiently enforced,
+or authorizes observer use. Authenticated observer capabilities remain blocked pending
+provider- and account-specific evidence, legal and security review, and separate HQ
+authorization.
+
+All 24 future ADR-0012 authorization gates remain **OPEN**. They include public observer
+implementation; observer service or repository creation; network, hostname, endpoint, method,
+parameter, and channel allowlists; REST order-book authentication resolution; authenticated REST
+and WebSocket observation; stream sequence and reconnect policy; restricted credential
+enforcement evidence; account-sensitive reads; normalization; raw-response acquisition and
+retention; observer deployment; the executor threat model and credentials; demo and production
+executor implementation; exact mutation allowlists; idempotency; an immutable execution ledger;
+manual approval; legal and compliance review; restricted production authorization; and live or
+real-money authorization. Closing or documenting one gate cannot close another.
+
+Stage 6E preserves the completed planning boundaries of Stages 6A through 6D: general
+provider-preflight procedure planning, Sportradar planning, The Odds API planning, and
+SportsDataIO planning remain complete. Stage 6E does not authorize, replace, execute, or modify
+any provider plan. SportsDataIO, The Odds API, and Sportradar remain unauthorized, and all three
+exact 24-slot manifests remain completely unexecuted.
+
+This planning checkpoint does not complete or begin implementation of two independent price
+sources, canonical event matching, rules reconciliation, a de-vigged market baseline, residual
+model training, walk-forward validation, or uninterrupted paper-season validation. Those V1
+milestones remain unchecked.
+
+Stage 6E is an architecture prerequisite only for any later V3 restricted-deployment work. It
+completes no V3 item. External legal and venue-policy review; a separate execution service and
+credential store; manual approval for every proposal; an isolated bankroll and independent kill
+switch; and a settlement and reconciliation runbook all remain unchecked. Stage 6E also does not
+begin simulation-engine, observer, executor, proposal-transport, or execution-ledger
+implementation.
+
+Stage 6E did not create, obtain, perform, validate, implement, enable, or authorize:
+
+- Kalshi contact, an account, terms acceptance, an API key, a credential, a secret-store entry,
+  authentication, a REST request, a WebSocket connection, or any provider interaction.
+- An account, position, order, fill, or member-settlement read; a response, payload, fixture,
+  generated OpenAPI or AsyncAPI client, SDK, HTTP or WebSocket dependency, or retained schema
+  artifact.
+- An observer service, sibling repository, executor service, proposal transport, observation
+  ledger, execution ledger, module, adapter, parser, normalization code, persistence path, or
+  order-book reconstruction.
+- A retry, reconnect, recovery, order creation, cancellation, amendment, decrease, batch
+  mutation, source-contract change, database change, or simulation implementation.
+- Provider-preflight execution, paper-execution expansion, live behavior, or real-money behavior.
+
+No Kalshi interaction occurred, and no provider interaction occurred. All 24 future gates remain
+**OPEN**. SportsDataIO remains unauthorized. The Odds API remains unauthorized. Sportradar
+remains unauthorized. All three provider manifests remain unexecuted. Execution remains
+paper-only, and `ALARIUM_LIVE_ENABLED=false`. Separate HQ authorization is required for every
+later observer or executor phase.
+
 - [ ] Implement two independent price sources.
 - [ ] Build canonical event matching and rules reconciliation.
 - [ ] Establish the de-vigged market baseline.
